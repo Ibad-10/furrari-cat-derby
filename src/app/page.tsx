@@ -2,6 +2,7 @@ import Link from "next/link";
 import LondonSkyline, { Stars } from "@/components/LondonSkyline";
 import { Leaderboard, ShareQR } from "@/components/HomeWidgets";
 import OnlineCount from "@/components/OnlineCount";
+import HomeSong from "@/components/HomeSong";
 import { CatParade, PopIn, ShimmerTitle } from "@/components/fx";
 import { GameButton, Panel } from "@/components/ui";
 import { CATS } from "@/lib/cats";
@@ -9,6 +10,7 @@ import { CATS } from "@/lib/cats";
 export default function Home() {
   return (
     <main className="night-sky relative flex flex-col flex-1 w-full max-w-md mx-auto overflow-x-hidden home">
+      <HomeSong />
       <Stars />
       <section className="relative z-10 px-4 pt-6 flex flex-col items-center gap-3 text-center home-hero">
         <div className="hidden md:block"><OnlineCount /></div>

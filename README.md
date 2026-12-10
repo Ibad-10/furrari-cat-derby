@@ -84,6 +84,8 @@ Notes:
 
 Art, sound and fonts come from this list of free assets. Thank you to the people who made them.
 
+Home page song ("meow meow meow", `public/music/meow-sad.mp3`): Music generated with ElevenLabs.
+
 | Asset | Author / source | Licence |
 |-------|-----------------|---------|
 | [pixel cat](https://opengameart.org/content/pixel-cat-0) (5-frame run cycle) | OpenGameArt | CC0 |
