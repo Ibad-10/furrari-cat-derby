@@ -82,6 +82,18 @@ const CSS = `
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   cursor: pointer;
 }
+@media (max-width: 767px) {
+  .race-bg .tap-btn {
+    width: calc(100% - 56px - env(safe-area-inset-right));
+  }
+  .race-bg .commentator-mute {
+    bottom: 32px;
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .race-bg .commentator-caption {
+    bottom: calc(126px + env(safe-area-inset-bottom));
+  }
+}
 `;
 
 const none = () => null;

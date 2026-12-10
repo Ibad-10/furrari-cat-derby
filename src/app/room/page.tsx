@@ -7,6 +7,7 @@ import QRCode from "react-qr-code";
 import DeviceGuide from "@/components/DeviceGuide";
 import MemeFace from "@/components/MemeFace";
 import { MEME_CATS, memeCat } from "@/lib/memeCats";
+import { requestMotionPermission } from "@/lib/shake";
 import { getSupabase } from "@/lib/supabase";
 import {
   CAT_EMOJI,
@@ -58,7 +59,7 @@ export default function RoomPage() {
   const [now, setNow] = useState(0);
   const [progs, setProgs] = useState<Record<string, Prog>>({});
   const [penalty, setPenalty] = useState(false);
-  const [motionOn, setMotionOn] = useState(false);
+  const [motionOn, setMotionOn] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
   const [myKey, setMyKey] = useState("");
   const [joinedAt, setJoinedAt] = useState(0);
@@ -251,17 +252,14 @@ export default function RoomPage() {
     return () => window.removeEventListener("devicemotion", onMotion);
   }, [motionOn, registerShake]);
 
-  const enableMotion = async () => {
-    const DME = (typeof DeviceMotionEvent !== "undefined" ? DeviceMotionEvent : undefined) as unknown as
-      | { requestPermission?: () => Promise<string> }
-      | undefined;
-    try {
-      if (typeof DME?.requestPermission === "function" && (await DME.requestPermission()) !== "granted") return;
-      setMotionOn(true);
-    } catch {
-      setError("Shake sensor unavailable, use the TAP button");
-    }
-  };
+  const sensorControl = !motionOn && (
+    <>
+      <button style={btn("#7fdbff")} onClick={async () => setMotionOn(await requestMotionPermission())}>
+        {motionOn === false ? "Retry shake sensor" : "Enable shake sensor"}
+      </button>
+      {motionOn === false && <p role="status">Motion unavailable. Use TAP during the race.</p>}
+    </>
+  );
 
   const createRoom = async () => {
     setError("");
@@ -508,11 +506,7 @@ export default function RoomPage() {
         >
           TAP!
         </button>
-        {!motionOn && (
-          <button style={btn("#7fdbff")} onClick={enableMotion}>
-            Enable shake sensor
-          </button>
-        )}
+        {sensorControl}
       </main>
     );
   }
@@ -538,11 +532,7 @@ export default function RoomPage() {
           </li>
         ))}
       </ul>
-      {!motionOn && (
-        <button style={btn("#7fdbff")} onClick={enableMotion}>
-          Enable shake sensor
-        </button>
-      )}
+      {sensorControl}
       {isHost ? (
         <>
           {players.length < 4 && bots.length === 0 && (

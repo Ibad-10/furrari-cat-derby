@@ -30,7 +30,7 @@ export default function DeviceGuide({ className = "" }: { className?: string }) 
     >
       {info.kind === "ios" && (
         <>
-          <p>📱 iPhone detected: tap ENABLE SHAKE, then Allow Motion. Hold tight, shake up &amp; down!</p>
+          <p>📱 Allow motion if asked, or tap to race. Stop when the guard looks!</p>
           {(!info.secure || info.inAppBrowser) && (
             <p style={small}>Motion needs Safari over HTTPS. Open this page in Safari if shaking doesn&apos;t work.</p>
           )}
