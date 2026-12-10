@@ -10,6 +10,10 @@ const MAX_MS = 4500;
 const clips = new Map<CalloutName, HTMLAudioElement>();
 let current: HTMLAudioElement | null = null;
 let token = 0;
+let lastName = "";
+let lastAt = 0;
+const CUT = new Set<CalloutName>(["go", "finish", "win"]);
+export const calloutLog: { t: number; name: CalloutName }[] = [];
 
 export function preloadCallouts() {
   if (typeof window === "undefined") return;
@@ -33,15 +37,22 @@ export function stopCallout() {
 
 export function playCallout(name: CalloutName, then?: () => void) {
   if (typeof window === "undefined") return;
+  const now = Date.now();
+  if (name === lastName && now - lastAt < 2000) return;
+  lastName = name;
+  lastAt = now;
   preloadCallouts();
-  stopCallout();
   const commentator = getCommentator();
-  if (isMuted()) return void then?.();
+  commentator.onStop ??= stopCallout;
+  const cut = CUT.has(name);
+  if (isMuted() || (!cut && commentator.isBusy())) return void then?.();
+  stopCallout();
   const a = clips.get(name);
   if (!a) return;
-  const mine = ++token;
   const ms = a.duration && isFinite(a.duration) ? a.duration * 1000 + 200 : MAX_MS;
-  commentator.holdFor(Math.min(MAX_MS, ms));
+  commentator.holdFor(Math.min(MAX_MS, ms), cut);
+  const mine = ++token;
+  calloutLog.push({ t: now, name });
   setDucked(true);
   current = a;
   const done = () => {
@@ -49,7 +60,11 @@ export function playCallout(name: CalloutName, then?: () => void) {
     current = null;
     a.onended = null;
     if (then) then();
-    else commentator.release();
+    else {
+      const idle = !commentator.isBusy() && !commentator.hasPending();
+      commentator.release();
+      if (idle) commentator.say(name === "look" ? "look" : "round_start", { round: 2 });
+    }
   };
   a.onended = done;
   a.currentTime = 0;

@@ -99,18 +99,24 @@ const CSS = `
 const none = () => null;
 const unmuted = () => false;
 
+let mounted = 0;
+
 export default function CommentatorCaption() {
   const commentator = getCommentator();
   const caption = useSyncExternalStore(commentator.subscribe, commentator.getCaption, none);
   const muted = useSyncExternalStore(onMuteChange, isMuted, unmuted);
 
-  useEffect(
-    () => () => {
-      commentator.stop();
-      stopAllSound();
-    },
-    [commentator],
-  );
+  useEffect(() => {
+    mounted++;
+    return () => {
+      mounted--;
+      setTimeout(() => {
+        if (mounted) return;
+        commentator.stop();
+        stopAllSound();
+      }, 0);
+    };
+  }, [commentator]);
 
   const toggleMute = () => {
     const next = !muted;

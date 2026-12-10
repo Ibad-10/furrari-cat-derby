@@ -51,18 +51,21 @@ function similar(a: string, b: string): boolean {
   return common / Math.min(wa.size, wb.size) >= 0.75;
 }
 
-const MIN_GAP_MS = 2500;
+const MIN_GAP_MS = 4000;
+const HECKLE_GAP_MS = 8000;
 const REMOTE_TIMEOUT_MS = 2500;
 const LOOK_TIMEOUT_MS = 1000;
 const REMOTE_HARD_TIMEOUT_MS = 8000;
 const STASH_TTL_MS = 20000;
 const PRIORITY = new Set<CommentatorEvent>(["round_start", "look", "finish_win", "finish_lose", "overtake"]);
-const INTERRUPT = new Set<CommentatorEvent>(["look", "finish_win", "finish_lose"]);
+const INTERRUPT = new Set<CommentatorEvent>(["finish_win", "finish_lose"]);
 const LOW = new Set<CommentatorEvent>(["shake_slow", "shake_fast"]);
 const STYLE =
   "Heckle the player ({you}) about how they are shaking their phone. Cheeky British double-meaning, " +
   "innuendo-lite, PG-13, never explicit, never about real people.";
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+
+const BACKUP: JokeEvent[] = ["shake_slow", "shake_fast", "overtake", "leading", "last_place", "look_caught"];
 
 type Clip = Omit<Caption, "id"> & { url?: string; at: number; any?: boolean };
 
@@ -92,6 +95,8 @@ export class Commentator {
   private captionTimer: ReturnType<typeof setTimeout> | undefined;
   private recent: string[] = [];
   private lastAt = 0;
+  private doneAt = 0;
+  private speaking = false;
   private busy = false;
   private ticket = 0;
   private el: HTMLAudioElement | null = null;
@@ -103,10 +108,22 @@ export class Commentator {
   private gapTimer: ReturnType<typeof setTimeout> | undefined;
   private holdUntil = 0;
   private holdTimer: ReturnType<typeof setTimeout> | undefined;
+  private spoken = new Set<string>();
+  private lastHeckleAt = 0;
+  log: { t: number; kind: string; text: string }[] = [];
 
-  holdFor(ms: number) {
+  isBusy() {
+    return this.speaking;
+  }
+
+  hasPending() {
+    return !!this.queued;
+  }
+
+  holdFor(ms: number, cut = false) {
     const q = this.queued;
-    this.stop();
+    if (cut) this.stop();
+    else clearTimeout(this.gapTimer);
     this.queued = q;
     this.holdUntil = Date.now() + ms;
     clearTimeout(this.holdTimer);
@@ -158,16 +175,16 @@ export class Commentator {
 
   say(event: CommentatorEvent, ctx: CommentatorContext = {}): boolean {
     if (typeof window === "undefined") return false;
+    if (LOW.has(event) && Date.now() - this.lastHeckleAt < HECKLE_GAP_MS) return false;
     if (this.held()) {
-      if (LOW.has(event)) return false;
-      this.queued = { event, ctx };
+      if (!LOW.has(event) || !this.queued || LOW.has(this.queued.event)) this.queued = { event, ctx };
       return true;
     }
     if (INTERRUPT.has(event)) {
       this.stop();
       if (event !== "look") stopAllSound();
-    } else if (this.busy || Date.now() - this.lastAt < MIN_GAP_MS) {
-      if (LOW.has(event)) return false;
+    } else if (this.busy || Date.now() - this.doneAt < MIN_GAP_MS - REMOTE_TIMEOUT_MS) {
+      if (LOW.has(event) && this.queued && !LOW.has(this.queued.event)) return false;
       this.queued = { event, ctx };
       this.schedule();
       return true;
@@ -180,7 +197,7 @@ export class Commentator {
     clearTimeout(this.gapTimer);
     if (this.busy || !this.queued || this.held()) return;
     const q0 = this.queued;
-    const gap = INTERRUPT.has(q0.event) ? 0 : Math.max(0, MIN_GAP_MS - (Date.now() - this.lastAt));
+    const gap = INTERRUPT.has(q0.event) ? 0 : Math.max(0, MIN_GAP_MS - REMOTE_TIMEOUT_MS - (Date.now() - this.doneAt));
     this.gapTimer = setTimeout(() => {
       const q = this.queued;
       this.queued = null;
@@ -195,8 +212,14 @@ export class Commentator {
     this.busy = true;
     const ticket = ++this.ticket;
     void this.resolve(event, ctx).then((clip) => {
-      if (ticket === this.ticket) this.play(clip, ticket);
-      else if (clip.url) this.keep(clip);
+      if (ticket !== this.ticket) return void (clip.url && this.keep(clip));
+      const go = () => {
+        if (ticket !== this.ticket) return void (clip.url && this.keep(clip));
+        const wait = INTERRUPT.has(event) ? 0 : Math.max(this.doneAt + MIN_GAP_MS, this.holdUntil) - Date.now();
+        if (wait > 0) setTimeout(go, wait);
+        else this.play(clip, ticket);
+      };
+      go();
     });
   }
 
@@ -210,9 +233,13 @@ export class Commentator {
     });
   }
 
+  onStop: (() => void) | null = null;
+
   stop() {
+    this.onStop?.();
     this.ticket++;
     this.busy = false;
+    this.speaking = false;
     this.queued = null;
     clearTimeout(this.safety);
     clearTimeout(this.gapTimer);
@@ -260,7 +287,8 @@ export class Commentator {
     const joke = event === "round_start" && (ctx.round ?? 1) <= 1 ? "start" : JOKE_EVENT[event];
     const jctx = { name: ctx.you, leader: ctx.leader, last: ctx.last, round: ctx.round };
     let text = pickJoke(joke, jctx);
-    for (let i = 0; i < 4 && this.isRepeat(text); i++) text = pickJoke(joke, jctx);
+    for (let i = 0; i < 12 && (this.spoken.has(text) || this.isRepeat(text)); i++) text = pickJoke(joke, jctx);
+    for (let i = 0; i < 40 && this.spoken.has(text); i++) text = pickJoke(BACKUP[i % BACKUP.length], jctx);
     return { text, event, source: "local", at: Date.now() };
   }
 
@@ -275,7 +303,7 @@ export class Commentator {
 
   private async resolve(event: CommentatorEvent, ctx: CommentatorContext): Promise<Clip> {
     const clip = await this.resolveRaw(event, ctx);
-    if (clip.source !== "ai" || !this.isRepeat(clip.text)) return clip;
+    if (!this.spoken.has(clip.text) && (clip.source !== "ai" || !this.isRepeat(clip.text))) return clip;
     this.drop(clip);
     return this.local(event, ctx);
   }
@@ -352,13 +380,24 @@ export class Commentator {
       this.halt();
       if (clip.url) URL.revokeObjectURL(clip.url);
       this.busy = false;
-      this.lastAt = Date.now();
+      this.speaking = false;
+      this.lastAt = this.doneAt = Date.now();
       setDucked(false);
       this.schedule();
     };
     this.halt();
     clearTimeout(this.safety);
     this.safety = setTimeout(done, 15000);
+    if (this.spoken.has(clip.text)) {
+      clearTimeout(this.safety);
+      this.busy = false;
+      this.schedule();
+      return;
+    }
+    this.spoken.add(clip.text);
+    this.speaking = true;
+    if (LOW.has(clip.event)) this.lastHeckleAt = Date.now();
+    this.log.push({ t: Date.now(), kind: clip.event, text: clip.text });
     this.remember(clip.text);
     this.show({ text: clip.text, event: clip.event, source: clip.source, id: ++this.captionId });
     if (isMuted()) return void (this.safety = setTimeout(done, Math.max(1500, clip.text.length * 60)));
