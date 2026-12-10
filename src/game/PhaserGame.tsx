@@ -24,8 +24,8 @@ export default function PhaserGame() {
       parent: host.current,
       width: W,
       height: H,
-      backgroundColor: "#1b1d4a",
-      pixelArt: true,
+      backgroundColor: "#6fd3ff",
+      pixelArt: false,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       scene: [RaceScene, PodiumScene],
     });

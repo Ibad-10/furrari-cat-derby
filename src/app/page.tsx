@@ -29,8 +29,11 @@ export default function Home() {
       <div className="road relative z-10 home-road" aria-hidden />
 
       <section className="relative z-10 px-4 pt-7 pb-6 flex flex-col gap-5 bg-[#0b0d2a] home-cta">
-        <GameButton href="/setup" color="red" size="lg" wiggle>
+        <GameButton href="/arcade" color="red" size="lg" wiggle>
           ▶ PLAY SOLO
+        </GameButton>
+        <GameButton href="/setup" color="blue" size="lg">
+          CLASSIC MODE
         </GameButton>
         <GameButton href="/room" color="blue" size="lg">
           MULTIPLAYER ROOM
