@@ -1,10 +1,10 @@
 import { CATS, type Cat } from "./cats";
 
-export const FINISH = 65;
+export const FINISH = 150;
 export const COUNTDOWN_MS = 3000;
-export const SHAKE_MS = 5000;
-export const LOOK_MS = 3000;
-export const ROUNDS = 3;
+export const SHAKE_MS = 11000;
+export const LOOK_MS = 4000;
+export const ROUNDS = 4;
 export const MAX_RATE = 6;
 const CAUGHT_GAP = 300;
 const PENALTY = 2;

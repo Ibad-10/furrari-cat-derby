@@ -12,7 +12,7 @@ let current: HTMLAudioElement | null = null;
 let token = 0;
 let lastName = "";
 let lastAt = 0;
-const CUT = new Set<CalloutName>(["go", "finish", "win"]);
+const CUT = new Set<CalloutName>(NAMES);
 export const calloutLog: { t: number; name: CalloutName }[] = [];
 
 export function preloadCallouts() {

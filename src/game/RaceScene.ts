@@ -17,6 +17,7 @@ import {
 import { loadProfile } from "@/lib/profile";
 import { beep, jingle, unlock } from "./audio";
 import { getCommentator } from "@/lib/commentator";
+import { playCallout, preloadCallouts } from "@/lib/callouts";
 
 const SFX = ["go", "shake", "look", "round", "finish", "win"] as const;
 
@@ -113,9 +114,7 @@ export class RaceScene extends Phaser.Scene {
   }
 
   sfx(key: (typeof SFX)[number], delay = 0) {
-    const k = `sfx_${key}`;
-    if (!this.cache.audio.exists(k)) return;
-    this.time.delayedCall(delay, () => this.sound.play(k, { volume: 0.85 }));
+    this.time.delayedCall(delay, () => playCallout(key));
   }
 
   makeTextures() {
@@ -429,6 +428,7 @@ export class RaceScene extends Phaser.Scene {
   begin() {
     if (this.race.phase !== "ready") return;
     unlock();
+    preloadCallouts();
     this.events.emit("begin");
     startCountdown(this.race, this.time.now);
   }
@@ -441,6 +441,7 @@ export class RaceScene extends Phaser.Scene {
   }
 
   bump(dist: number) {
+    if (this.race.phase !== "shake") return;
     const me = this.race.racers[0];
     me.dist = Phaser.Math.Clamp(me.dist + dist, 0, FINISH);
     if (me.dist >= FINISH && me.finishedAt === null) me.finishedAt = this.time.now;
@@ -450,6 +451,7 @@ export class RaceScene extends Phaser.Scene {
     unlock();
     const r = this.race;
     if (r.phase === "ready") return this.begin();
+    if (r.phase !== "shake" && r.phase !== "look") return;
     const now = this.time.now;
     const res = addShake(r, now);
     const rig = this.rigs[0];
@@ -556,6 +558,7 @@ export class RaceScene extends Phaser.Scene {
         this.lastCount = n;
         this.popText(this.big, String(n), "#ffe14d");
         beep(440, 0.15);
+        if (n === 3) getCommentator().stop();
       }
     }
 
@@ -625,16 +628,16 @@ export class RaceScene extends Phaser.Scene {
     clearInterval(this.quipTimer);
     if (p === "shake") {
       cm.say("round_start", { round });
-      this.quipTimer = window.setInterval(() => { if (!cm.isBusy()) cm.say(Math.random() < 0.5 ? "shake_fast" : "shake_slow", { round }); }, 8000);
+      this.quipTimer = window.setInterval(() => { if (!cm.isBusy()) cm.say(Math.random() < 0.5 ? "shake_fast" : "shake_slow", { round }); }, 4500);
     } else if (p === "look") cm.say("look", { round });
     else if (p === "finished") cm.say("finish_win", { round });
     if (p === "shake") {
-      this.popText(this.big, "RUN!", "#4cd964");
+      this.popText(this.big, this.race.step === 0 ? "GO!" : "SHAKE!", "#4cd964");
       this.tweens.add({ targets: this.tint, fillAlpha: 0, duration: 200 });
       jingle([523, 659, 784]);
       this.cameras.main.flash(120, 76, 217, 100);
       this.sfx(this.race.step === 0 ? "go" : "round");
-      this.sfx("shake", 650);
+      this.sfx("shake", 1100);
       if (this.race.step > 0) this.turnGuard(false);
       this.setLight(true);
       this.rain.stop();
