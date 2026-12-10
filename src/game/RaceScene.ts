@@ -16,6 +16,7 @@ import {
 } from "@/lib/game";
 import { loadProfile } from "@/lib/profile";
 import { beep, jingle, unlock } from "./audio";
+import { getCommentator } from "@/lib/commentator";
 
 const SFX = ["go", "shake", "look", "round", "finish", "win"] as const;
 
@@ -106,7 +107,7 @@ export class RaceScene extends Phaser.Scene {
       if (!this.cache.audio.exists(`sfx_${k}`)) this.load.audio(`sfx_${k}`, `/sfx/${k}.mp3`);
     });
     CATS.forEach((c) => {
-      if (!this.textures.exists(`head_${c.id}`)) this.load.image(`head_${c.id}`, c.img ?? `/cats/${c.id}.png`);
+      if (!this.textures.exists(`head_${c.id}`)) this.load.image(`head_${c.id}`, `/cats/photo-${c.id}.jpg`);
     });
     this.load.on("loaderror", () => {});
   }
@@ -419,6 +420,7 @@ export class RaceScene extends Phaser.Scene {
     this.game.events.on("shake", onShake);
     this.game.events.on("start", onStart);
     this.events.once("shutdown", () => {
+      clearInterval(this.quipTimer);
       this.game.events.off("shake", onShake);
       this.game.events.off("start", onStart);
     });
@@ -614,8 +616,18 @@ export class RaceScene extends Phaser.Scene {
     if (r.phase === "finished" && !this.ending) this.end();
   }
 
+  quipTimer = 0;
+
   onPhase(p: Phase) {
     this.lastTick = -1;
+    const cm = getCommentator();
+    const round = this.race.step + 1;
+    clearInterval(this.quipTimer);
+    if (p === "shake") {
+      cm.say("round_start", { round });
+      this.quipTimer = window.setInterval(() => { if (!cm.isBusy()) cm.say(Math.random() < 0.5 ? "shake_fast" : "shake_slow", { round }); }, 8000);
+    } else if (p === "look") cm.say("look", { round });
+    else if (p === "finished") cm.say("finish_win", { round });
     if (p === "shake") {
       this.popText(this.big, "RUN!", "#4cd964");
       this.tweens.add({ targets: this.tint, fillAlpha: 0, duration: 200 });

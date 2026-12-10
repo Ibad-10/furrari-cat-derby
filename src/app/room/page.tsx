@@ -345,6 +345,11 @@ export default function RoomPage() {
   const joinUrl = typeof window !== "undefined" && code ? `${window.location.origin}/room?code=${code}` : "";
   const wrap: React.CSSProperties = {
     minHeight: "100vh",
+    width: "100%",
+    maxWidth: 1440,
+    margin: "0 auto",
+    boxSizing: "border-box",
+    overflowX: "hidden",
     padding: 20,
     fontFamily: "inherit",
     background: ph && !finished ? PHASE_BG[ph.phase] : "#ffde59",

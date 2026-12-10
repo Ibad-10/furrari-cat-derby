@@ -33,7 +33,11 @@ export default function PhaserGame() {
     g.events.on("home", () => router.push("/"));
     let stop: (() => void) | null = null;
     if (!needsPermission) stop = startShakeDetector(() => g.events.emit("shake"));
+    const hide = () => setNeedsPermission(false);
+    const onKey = () => { hide(); g.events.emit("start"); };
+    window.addEventListener("keydown", onKey, { once: true });
     return () => {
+      window.removeEventListener("keydown", onKey);
       stop?.();
       g.destroy(true);
       game.current = null;
@@ -59,7 +63,7 @@ export default function PhaserGame() {
       {needsPermission && (
         <button
           onClick={enable}
-          className="absolute inset-x-6 mx-auto max-w-sm top-1/2 -translate-y-1/2 rounded border-4 border-black bg-yellow-300 px-4 py-6 text-lg font-bold text-black shadow-[6px_6px_0_#000] animate-pulse"
+          className="absolute left-1/2 bottom-4 -translate-x-1/2 rounded-full border-2 border-black bg-yellow-300 px-4 py-1.5 text-xs font-bold text-black shadow-[3px_3px_0_#000]"
         >
           TAP TO ENABLE SHAKE
         </button>
