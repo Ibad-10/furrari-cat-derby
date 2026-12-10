@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import type { CSSProperties } from "react";
 import PixelCat from "@/components/PixelCat";
 import type { Cat } from "@/lib/cats";
 
@@ -34,18 +35,17 @@ export default function AnimatedCat({ cat, photoUrl, size = 56, mode = "run", de
 }
 
 export function CatParade({ cats, size = 44, className = "" }: { cats: Cat[]; size?: number; className?: string }) {
+  const dur = 9;
   return (
     <div className={`relative w-full overflow-hidden pointer-events-none ${className}`} style={{ height: size * 1.5 }}>
       {cats.map((c, i) => (
-        <motion.div
+        <div
           key={c.id}
-          className="absolute bottom-1"
-          style={{ left: -size * 1.6 }}
-          animate={{ x: ["0vw", "125vw"] }}
-          transition={{ duration: 5 + (i % 3) * 1.3, repeat: Infinity, ease: "linear", delay: i * 0.9 }}
+          className="absolute bottom-1 parade-walker"
+          style={{ "--start": `${-size * 1.6}px`, animationDuration: `${dur}s`, animationDelay: `${-(i / cats.length) * dur - (i % 3) * 0.4}s` } as CSSProperties}
         >
           <AnimatedCat cat={c} size={i % 2 ? size : size * 1.15} mode="run" delay={i * 0.1} />
-        </motion.div>
+        </div>
       ))}
     </div>
   );
