@@ -10,14 +10,18 @@ import {
   FALLBACK_EMOJI,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  LOOK_MS,
   RACE_MS,
+  SHAKE_MS,
   TARGET,
   phaseAt,
   randomCode,
   type Phase,
 } from "./race";
 
-type Player = { key: string; nickname: string; catEmoji: string; joinedAt: number };
+type Player = { key: string; nickname: string; catEmoji: string; joinedAt: number; bot?: boolean };
+const BOT_NAMES = ["Robo Whiskers", "Purr-3000", "Mecha Mittens", "Cyber Tabby"];
+const BOT_EMOJI = ["🐈", "😼", "😸", "😻"];
 type Prog = { progress: number; shakes: number; topSpeed: number };
 
 const box: React.CSSProperties = {
@@ -53,13 +57,18 @@ export default function RoomPage() {
   const [saved, setSaved] = useState(false);
   const [myKey, setMyKey] = useState("");
   const [joinedAt, setJoinedAt] = useState(0);
+  const [bots, setBots] = useState<Player[]>([]);
 
   const chRef = useRef<RealtimeChannel | null>(null);
   const me = useRef<Prog>({ progress: 0, shakes: 0, topSpeed: 0 });
   const lastCount = useRef(0);
   const recent = useRef<number[]>([]);
   const lastPenalty = useRef(0);
+  const hostRef = useRef(false);
+  const progsRef = useRef<Record<string, Prog>>({});
   const t0Ref = useRef<number | null>(null);
+  const botsRef = useRef<Player[]>([]);
+  const botSim = useRef<Record<string, Prog & { skill: number; caughtRound: number }>>({});
 
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search).get("code");
@@ -77,6 +86,7 @@ export default function RoomPage() {
 
   const startRace = useCallback((start: number) => {
     me.current = { progress: 0, shakes: 0, topSpeed: 0 };
+    botSim.current = {};
     recent.current = [];
     t0Ref.current = start;
     setProgs({});
@@ -102,7 +112,11 @@ export default function RoomPage() {
         .sort((a, b) => a.joinedAt - b.joinedAt || a.key.localeCompare(b.key));
       setPlayers(list);
     })
-      .on("broadcast", { event: "start" }, ({ payload }) => startRace(payload.t0 as number))
+      .on("broadcast", { event: "start" }, ({ payload }) => {
+        if (Array.isArray(payload.bots)) setBots(payload.bots as Player[]);
+        startRace(payload.t0 as number);
+      })
+      .on("broadcast", { event: "bots" }, ({ payload }) => setBots((payload.bots as Player[]) ?? []))
       .on("broadcast", { event: "progress" }, ({ payload }) => {
         const p = payload as Prog & { key: string };
         setProgs((s) => ({ ...s, [p.key]: { progress: p.progress, shakes: p.shakes, topSpeed: p.topSpeed } }));
@@ -123,7 +137,14 @@ export default function RoomPage() {
   const myIndex = players.findIndex((p) => p.key === myKey);
   const isHost = myIndex === 0;
   const full = myIndex >= MAX_PLAYERS;
-  const racers = useMemo(() => players.slice(0, MAX_PLAYERS), [players]);
+  const racers = useMemo(() => [...players.slice(0, MAX_PLAYERS), ...bots], [players, bots]);
+  useEffect(() => {
+    botsRef.current = bots;
+  }, [bots]);
+  useEffect(() => {
+    if (isHost && bots.length)
+      void chRef.current?.send({ type: "broadcast", event: "bots", payload: { bots: botsRef.current } });
+  }, [isHost, players.length, bots.length]);
   const ph = t0 ? phaseAt(t0, now) : null;
 
   useEffect(() => {
@@ -134,12 +155,46 @@ export default function RoomPage() {
       const snap = { ...me.current };
       setProgs((s) => ({ ...s, [myKey]: snap }));
       void chRef.current?.send({ type: "broadcast", event: "progress", payload: { key: myKey, ...snap } });
+      if (!hostRef.current || !botsRef.current.length) return;
+      const nowT = Date.now();
+      const { phase, round } = phaseAt(t0, nowT);
+      const elapsed = Math.max(0, nowT - t0);
+      const shakeSecs = Math.max(1, (Math.floor(elapsed / (SHAKE_MS + LOOK_MS)) * SHAKE_MS + Math.min(SHAKE_MS, elapsed % (SHAKE_MS + LOOK_MS))) / 1000);
+      {
+        const cur = progsRef.current;
+        const humans = Object.entries(cur).filter(([k]) => !k.startsWith("bot-"));
+        const avg = humans.length ? humans.reduce((a, [, v]) => a + v.shakes, 0) / humans.length : 0;
+        const rate = elapsed > 2000 && avg > 0 ? avg / shakeSecs : 5;
+        const next: Record<string, Prog> = {};
+        for (const b of botsRef.current) {
+          const sim = (botSim.current[b.key] ??= { progress: 0, shakes: 0, topSpeed: 0, skill: 0.85 + Math.random() * 0.3, caughtRound: 0 });
+          if (phase === "shake") {
+            const per = Math.min(10, rate * sim.skill * (0.6 + Math.random() * 0.8));
+            const gain = Math.round(per * 0.2 + Math.random() - 0.5);
+            sim.shakes += Math.max(0, gain);
+            sim.progress = Math.min(TARGET, sim.progress + Math.max(0, gain));
+            sim.topSpeed = Math.max(sim.topSpeed, Math.round(per));
+          } else if (phase === "look" && sim.caughtRound !== round && Math.random() < 0.02) {
+            sim.caughtRound = round;
+            sim.progress *= 0.7;
+          }
+          const bs = { progress: sim.progress, shakes: sim.shakes, topSpeed: sim.topSpeed };
+          next[b.key] = bs;
+          void chRef.current?.send({ type: "broadcast", event: "progress", payload: { key: b.key, ...bs } });
+        }
+        setProgs((s) => ({ ...s, ...next }));
+      }
     }, 200);
     return () => {
       clearInterval(tick);
       clearInterval(send);
     };
   }, [t0, myKey]);
+
+  useEffect(() => {
+    hostRef.current = isHost;
+    progsRef.current = progs;
+  }, [isHost, progs]);
 
   const registerShake = useCallback(() => {
     const start = t0Ref.current;
@@ -208,8 +263,22 @@ export default function RoomPage() {
   const hostStart = () => {
     const start = Date.now() + COUNTDOWN_MS;
     void getSupabase()?.from("rooms").update({ status: "racing" }).eq("code", code);
-    void chRef.current?.send({ type: "broadcast", event: "start", payload: { t0: start } });
+    void chRef.current?.send({ type: "broadcast", event: "start", payload: { t0: start, bots: botsRef.current } });
     startRace(start);
+  };
+
+  const fillBots = () => {
+    const humans = players.slice(0, MAX_PLAYERS).length;
+    const list = Array.from({ length: Math.max(0, 4 - humans) }, (_, i) => ({
+      key: `bot-${i}`,
+      nickname: BOT_NAMES[i],
+      catEmoji: BOT_EMOJI[i],
+      joinedAt: 0,
+      bot: true,
+    }));
+    setBots(list);
+    botsRef.current = list;
+    void chRef.current?.send({ type: "broadcast", event: "bots", payload: { bots: list } });
   };
 
   const ranking = useMemo(
@@ -333,7 +402,10 @@ export default function RoomPage() {
             ranking[i] ? (
               <div key={i} style={{ textAlign: "center" }}>
                 <div style={{ fontSize: 40 }}>{ranking[i].catEmoji}</div>
-                <div style={{ fontSize: 12 }}>{ranking[i].nickname}</div>
+                <div style={{ fontSize: 12 }}>
+                  {ranking[i].nickname}
+                  {ranking[i].bot ? " 🤖" : ""}
+                </div>
                 <div
                   style={{
                     ...box,
@@ -352,7 +424,8 @@ export default function RoomPage() {
         <ol style={{ ...box, minWidth: 280 }}>
           {ranking.map((r) => (
             <li key={r.key} style={{ fontWeight: r.key === myKey ? "bold" : undefined }}>
-              {r.catEmoji} {r.nickname}: {r.shakes} shakes, top {r.topSpeed}/s
+              {r.catEmoji} {r.nickname}
+              {r.bot ? " 🤖" : ""}: {r.shakes} shakes, top {r.topSpeed}/s
             </li>
           ))}
         </ol>
@@ -380,6 +453,7 @@ export default function RoomPage() {
               <div key={p.key} style={{ position: "relative", height: 44, borderBottom: "3px dashed #000" }}>
                 <span style={{ position: "absolute", left: 4, top: 2, fontSize: 10 }}>
                   {p.nickname}
+                  {p.bot ? " 🤖" : ""}
                   {p.key === myKey ? " (you)" : ""}
                 </span>
                 <span style={{ position: "absolute", right: 0, top: 0, bottom: 0, borderLeft: "4px solid #000" }} />
@@ -423,10 +497,13 @@ export default function RoomPage() {
         </div>
       )}
       <div style={{ fontSize: 10, wordBreak: "break-all" }}>{joinUrl}</div>
+      <div style={{ fontWeight: "bold" }}>
+        {n} cat{n === 1 ? "" : "s"} in the lobby{bots.length ? ` (${n - bots.length} human, ${bots.length} 🤖)` : ""}
+      </div>
       <ul style={{ ...box, minWidth: 260, listStyle: "none" }}>
         {racers.map((p, i) => (
           <li key={p.key}>
-            {p.catEmoji} {p.nickname} {i === 0 ? "(host)" : ""} {p.key === myKey ? "(you)" : ""}
+            {p.catEmoji} {p.nickname} {p.bot ? "🤖" : ""} {i === 0 ? "(host)" : ""} {p.key === myKey ? "(you)" : ""}
           </li>
         ))}
       </ul>
@@ -437,6 +514,11 @@ export default function RoomPage() {
       )}
       {isHost ? (
         <>
+          {players.length < 4 && bots.length === 0 && (
+            <button style={btn("#ffb000")} onClick={fillBots}>
+              🤖 Fill with computer cats
+            </button>
+          )}
           <button style={btn("#2ecc40", n < MIN_PLAYERS)} disabled={n < MIN_PLAYERS} onClick={hostStart}>
             START
           </button>
