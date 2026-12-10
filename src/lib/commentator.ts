@@ -101,6 +101,29 @@ export class Commentator {
   private safety: ReturnType<typeof setTimeout> | undefined;
   private queued: { event: CommentatorEvent; ctx: CommentatorContext } | null = null;
   private gapTimer: ReturnType<typeof setTimeout> | undefined;
+  private holdUntil = 0;
+  private holdTimer: ReturnType<typeof setTimeout> | undefined;
+
+  holdFor(ms: number) {
+    const q = this.queued;
+    this.stop();
+    this.queued = q;
+    this.holdUntil = Date.now() + ms;
+    clearTimeout(this.holdTimer);
+    this.holdTimer = setTimeout(() => this.release(), ms);
+  }
+
+  release() {
+    clearTimeout(this.holdTimer);
+    if (!this.holdUntil) return;
+    this.holdUntil = 0;
+    if (!this.busy) setDucked(false);
+    this.schedule();
+  }
+
+  private held() {
+    return Date.now() < this.holdUntil;
+  }
 
   unlock() {
     if (typeof window === "undefined") return;
@@ -135,6 +158,11 @@ export class Commentator {
 
   say(event: CommentatorEvent, ctx: CommentatorContext = {}): boolean {
     if (typeof window === "undefined") return false;
+    if (this.held()) {
+      if (LOW.has(event)) return false;
+      this.queued = { event, ctx };
+      return true;
+    }
     if (INTERRUPT.has(event)) {
       this.stop();
       if (event !== "look") stopAllSound();
@@ -150,13 +178,15 @@ export class Commentator {
 
   private schedule() {
     clearTimeout(this.gapTimer);
-    if (this.busy || !this.queued) return;
+    if (this.busy || !this.queued || this.held()) return;
+    const q0 = this.queued;
+    const gap = INTERRUPT.has(q0.event) ? 0 : Math.max(0, MIN_GAP_MS - (Date.now() - this.lastAt));
     this.gapTimer = setTimeout(() => {
       const q = this.queued;
       this.queued = null;
-      if (q && !this.busy) this.start(q.event, q.ctx);
+      if (q && !this.busy && !this.held()) this.start(q.event, q.ctx);
       else if (q) this.queued = q;
-    }, Math.max(0, MIN_GAP_MS - (Date.now() - this.lastAt)));
+    }, gap);
   }
 
   private start(event: CommentatorEvent, ctx: CommentatorContext) {

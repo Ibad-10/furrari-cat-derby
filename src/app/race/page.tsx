@@ -1,5 +1,6 @@
 "use client";
 
+import confetti from "canvas-confetti";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import CommentatorCaption from "@/components/CommentatorCaption";
@@ -28,6 +29,7 @@ import { loadProfile } from "@/lib/profile";
 import { getCommentator, pickEvent, type CommentatorEvent } from "@/lib/commentator";
 import { requestMotionPermission, requestWakeLock, startShakeDetector } from "@/lib/shake";
 import { buzz, sfx, unlockAudio } from "@/lib/sound";
+import { playCallout, preloadCallouts } from "@/lib/callouts";
 import { saveRaceResult } from "@/lib/supabase";
 
 const STORM = Array.from({ length: 14 }, (_, i) => ({
@@ -46,9 +48,29 @@ type EvState = {
   lastRoast: number;
   saidPos: number;
   finished: boolean;
+  roundStep: number;
+  crossAt: number;
+  outroAt: number;
 };
 
-const freshEv = (): EvState => ({ phase: "ready", step: -1, pos: 0, count: -1, lastRoast: 0, saidPos: 0, finished: false });
+const LINE = 0.88;
+const SLOWMO_MS = 800;
+const OUTRO_MS = 2400;
+
+function overshoot(finishedAt: number | null, t: number, crossAt: number) {
+  if (finishedAt === null) return 0;
+  let ms = Math.max(0, t - finishedAt);
+  if (crossAt) ms -= 0.75 * Math.max(0, Math.min(t, crossAt + SLOWMO_MS) - Math.max(finishedAt, crossAt));
+  return Math.min(1 - LINE, (ms / 1000) * 0.1);
+}
+
+function celebrate() {
+  buzz([60, 30, 60]);
+  confetti({ particleCount: 90, spread: 100, origin: { x: 0.85, y: 0.55 } });
+  confetti({ particleCount: 40, angle: 120, spread: 60, origin: { x: 1, y: 0.6 } });
+}
+
+const freshEv = (): EvState => ({ phase: "ready", step: -1, pos: 0, count: -1, lastRoast: 0, saidPos: 0, finished: false, roundStep: -1, crossAt: 0, outroAt: 0 });
 
 export default function RacePage() {
   const raceRef = useRef<Race | null>(null);
@@ -144,12 +166,23 @@ export default function RacePage() {
           if (r.phase === "shake") {
             sfx.go();
             buzz(120);
+            playCallout(r.step === 0 ? "go" : "shake");
           } else if (r.phase === "look") {
             sfx.look();
             buzz([200, 80, 200]);
+            playCallout("look");
             roast("look");
           }
           ev.step = r.step;
+        }
+        if (r.phase === "look" && r.step < ROUNDS * 2 - 1 && ev.roundStep !== r.step && t - r.phaseStart > phaseDuration("look") - 1300) {
+          ev.roundStep = r.step;
+          playCallout("round");
+        }
+        if (!ev.crossAt && r.racers.some((x) => x.finishedAt !== null)) {
+          ev.crossAt = t;
+          celebrate();
+          if (r.phase !== "finished") playCallout("finish");
         }
         if (r.phase === "shake" || r.phase === "look") {
           const pos = position(r);
@@ -165,7 +198,16 @@ export default function RacePage() {
             roast();
           }
         }
-        if (r.phase === "finished") {
+        if (r.phase === "finished" && !ev.outroAt) {
+          ev.outroAt = t;
+          if (!ev.crossAt) {
+            ev.crossAt = t;
+            celebrate();
+          }
+          const won = position(r) === 1;
+          playCallout("finish", won ? () => playCallout("win") : undefined);
+        }
+        if (ev.outroAt && t - ev.outroAt > OUTRO_MS) {
           ev.finished = true;
           finish(r);
         }
@@ -224,6 +266,7 @@ export default function RacePage() {
   function go() {
     const r = raceRef.current;
     if (!r) return;
+    preloadCallouts();
     startCountdown(r, performance.now());
     roast("round_start");
     setNow(performance.now());
@@ -253,6 +296,10 @@ export default function RacePage() {
   const frac = phaseDuration(r.phase) ? remaining / phaseDuration(r.phase) : 0;
   const round = Math.min(ROUNDS, Math.floor(Math.max(0, r.step) / 2) + 1);
   const me = r.racers[0];
+  const ev = evRef.current;
+  const visT = ev.outroAt ? Math.min(now, ev.outroAt + SLOWMO_MS) : now;
+  const slowmo = !!ev.crossAt && now - ev.crossAt < SLOWMO_MS;
+  const showFinish = !!ev.crossAt && (now - ev.crossAt < 1800 || !!ev.outroAt);
 
   const speed = r.phase === "shake" ? playerRate(r, now) : 0;
   const phaseName = r.phase === "shake" ? "SHAKE" : r.phase === "look" ? "LOOK" : r.phase === "countdown" ? "READY" : "GRID";
@@ -264,6 +311,16 @@ export default function RacePage() {
       style={{ background: `linear-gradient(180deg, ${bg} 0%, #0b0d2a 60%)` }}
     >
       <CommentatorCaption />
+      {showFinish && (
+        <>
+          <div key={`x${ev.crossAt}`} className="phase-flash" style={{ background: "#fff" }} aria-hidden />
+          <div className="pointer-events-none absolute inset-x-0 top-1/3 z-40 flex justify-center">
+            <PopIn key={`fb${ev.crossAt}`} from={3}>
+              <span className="callout text-[56px] text-white">🏁 FINISH!</span>
+            </PopIn>
+          </div>
+        </>
+      )}
       {(r.phase === "shake" || r.phase === "look") && (
         <div key={`f${r.step}`} className="phase-flash" style={{ background: r.phase === "shake" ? "#dc241f" : "#ffd200" }} aria-hidden />
       )}
@@ -321,19 +378,21 @@ export default function RacePage() {
         {r.phase === "look" && <p className="text-[10px] mt-2 blink">FREEZE! DON&apos;T MOVE!</p>}
       </div>
 
-      <ScreenShake active={meMoving} intensity={2} className="relative z-10 mx-2">
-        <section className="track">
+      <ScreenShake active={meMoving || slowmo} intensity={slowmo ? 4 : 2} className="relative z-10 mx-2">
+        <section className={`track has-line ${slowmo ? "slowmo" : ""}`}>
           <LondonSkyline className="h-16 opacity-90" bus={false} />
           <div className="relative">
+            <div className="finish-stripe" style={{ left: `calc(20px + (100% - 94px) * ${LINE} + 54px)` }} aria-hidden />
             {r.racers.map((x, i) => {
-              const running = r.phase === "shake" && now - x.lastMove < 250;
+              const over = overshoot(x.finishedAt, visT, ev.crossAt);
+              const running = (r.phase === "shake" && now - x.lastMove < 250) || (over > 0 && over < 1 - LINE && visT === now);
               const caught = now - x.caughtAt < 700;
               const rank = pos ? order.findIndex((o) => o.id === x.id) + 1 : 0;
               return (
                 <ProgressLane
                   key={x.id}
                   n={i + 1}
-                  progress={x.dist / FINISH}
+                  progress={(x.dist / FINISH) * LINE + over}
                   me={x.isPlayer}
                   moving={running}
                   rank={rank}

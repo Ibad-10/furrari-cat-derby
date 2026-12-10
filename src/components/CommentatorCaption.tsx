@@ -6,8 +6,8 @@ import { isMuted, onMuteChange, setMuted, stopAllSound } from "@/lib/sound";
 
 const CSS = `
 @keyframes commentator-in {
-  0% { transform: translateY(-140%) scale(0.8); opacity: 0; }
-  60% { transform: translateY(6px) scale(1.04); opacity: 1; }
+  0% { transform: translateY(140%) scale(0.8); opacity: 0; }
+  60% { transform: translateY(-6px) scale(1.04); opacity: 1; }
   100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 @keyframes commentator-wobble {
@@ -15,7 +15,7 @@ const CSS = `
 }
 .commentator-caption {
   position: fixed;
-  top: max(10px, env(safe-area-inset-top));
+  bottom: max(64px, calc(env(safe-area-inset-bottom) + 58px));
   left: 50%;
   z-index: 60;
   width: min(92vw, 460px);

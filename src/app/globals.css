@@ -747,3 +747,22 @@ body::after {
     display: none;
   }
 }
+  }
+}
+
+.track.has-line .track-finish {
+  display: none;
+}
+.finish-stripe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 14px;
+  background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 7px 7px;
+  box-shadow: 0 0 0 2px #000, 0 0 12px rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+}
+.track.slowmo {
+  filter: saturate(1.5) contrast(1.15);
+}

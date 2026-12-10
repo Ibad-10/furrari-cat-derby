@@ -1,5 +1,6 @@
 "use client";
 
+import { playCallout, preloadCallouts } from "@/lib/callouts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import QRCode from "react-qr-code";
@@ -13,6 +14,7 @@ import {
   MIN_PLAYERS,
   LOOK_MS,
   RACE_MS,
+  ROUNDS,
   SHAKE_MS,
   TARGET,
   phaseAt,
@@ -291,6 +293,18 @@ export default function RoomPage() {
   );
 
   const finished = !!t0 && now - t0 > RACE_MS + 1000;
+  const calloutKey = ph ? (ph.phase === "look" && ph.round < ROUNDS && ph.left < 1300 ? "round" : ph.phase) + ph.round : "";
+  const lastCallout = useRef("");
+  useEffect(() => {
+    if (!ph || calloutKey === lastCallout.current) return;
+    lastCallout.current = calloutKey;
+    if (ph.phase === "countdown") preloadCallouts();
+    else if (ph.phase === "shake") playCallout(ph.round === 1 ? "go" : "shake");
+    else if (ph.phase === "over") {
+      const won = ranking[0]?.key === myKey;
+      playCallout("finish", won ? () => playCallout("win") : undefined);
+    } else playCallout(calloutKey.startsWith("round") ? "round" : "look");
+  }, [calloutKey, ph, ranking, myKey]);
 
   useEffect(() => {
     if (!finished || saved) return;
