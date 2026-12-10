@@ -227,6 +227,19 @@ export default function RoomPage() {
   }, []);
 
   useEffect(() => {
+    if (!t0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || ![" ", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      const { phase } = phaseAt(t0, Date.now());
+      if (phase !== "shake" && phase !== "look") return;
+      e.preventDefault();
+      if (!e.repeat) registerShake();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [t0, registerShake]);
+
+  useEffect(() => {
     if (!motionOn) return;
     const onMotion = (e: DeviceMotionEvent) => {
       const a = e.accelerationIncludingGravity;

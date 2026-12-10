@@ -242,6 +242,9 @@ export default function RacePage() {
   useEffect(() => {
     const keys = new Set([" ", "ArrowLeft", "ArrowRight", "a", "A", "d", "D"]);
     const onKey = (e: KeyboardEvent) => {
+      const phase = raceRef.current?.phase;
+      if (phase !== "shake" && phase !== "look") return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (!keys.has(e.key)) return;
       e.preventDefault();
       if (!e.repeat) onShakeRef.current();

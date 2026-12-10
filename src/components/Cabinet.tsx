@@ -25,7 +25,7 @@ export default function Cabinet({ children }: { children: ReactNode }) {
           <p className="text-[10px] leading-5 text-white/80">
             NO PHONE? <span className="cab-key blink">SPACE</span>
             <br />
-            MASH SPACE ON GREEN. FREEZE ON RED.
+            MASH ON SHAKE. STOP ON LOOK OR FREEZE.
           </p>
         </Panel>
         <Panel title="PLAY ON YOUR PHONE" tone="blue">
