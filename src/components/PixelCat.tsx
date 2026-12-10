@@ -12,6 +12,8 @@ export default function PixelCat({ cat, photoUrl, running = false, size = 64, cl
   const isNyan = cat.id === "nyan";
   const isMax = cat.id === "maxwell";
   const h = size * 0.75;
+  const face = photoUrl || cat.img;
+  const hs = face ? size * 0.62 : size * 0.5;
   return (
     <div
       className={`pixel-cat ${running ? "is-running" : ""} ${className}`}
@@ -57,16 +59,16 @@ export default function PixelCat({ cat, photoUrl, running = false, size = 64, cl
         </g>
       </svg>
       <div
-        className="cat-head"
+        className={`cat-head ${face ? "has-face" : ""}`}
         style={{
           position: "absolute",
-          width: size * 0.5,
-          height: size * 0.5,
-          right: -size * 0.05,
-          top: -size * 0.12,
+          width: hs,
+          height: hs,
+          right: face ? -size * 0.12 : -size * 0.05,
+          top: face ? -size * 0.24 : -size * 0.12,
           borderRadius: "50%",
           background: isNyan ? "#9a9a9a" : cat.body,
-          border: `${Math.max(2, size / 24)}px solid #000`,
+          border: `${Math.max(face ? 3 : 2, size / (face ? 16 : 24))}px solid #000`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -75,14 +77,14 @@ export default function PixelCat({ cat, photoUrl, running = false, size = 64, cl
           overflow: "hidden",
         }}
       >
-        {photoUrl ? (
+        {face ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+          <img src={face} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
         ) : (
           <span>{cat.face}</span>
         )}
-        <span className="ear ear-l" style={{ borderBottomColor: isNyan ? "#9a9a9a" : cat.body }} />
-        <span className="ear ear-r" style={{ borderBottomColor: isNyan ? "#9a9a9a" : cat.body }} />
+        {!face && <><span className="ear ear-l" style={{ borderBottomColor: isNyan ? "#9a9a9a" : cat.body }} />
+        <span className="ear ear-r" style={{ borderBottomColor: isNyan ? "#9a9a9a" : cat.body }} /></>}
       </div>
     </div>
   );

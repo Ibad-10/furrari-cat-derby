@@ -1,57 +1,30 @@
-export type CatId = "nyan" | "grumpy" | "pop" | "maxwell" | "huh";
+import { MEME_CATS, type MemeCatId } from "./memeCats";
+
+export type CatId = MemeCatId;
 
 export type Cat = {
   id: CatId;
   name: string;
   face: string;
+  img?: string;
   body: string;
   accent: string;
   bio: string;
 };
 
-export const CATS: Cat[] = [
-  {
-    id: "nyan",
-    name: "Nyan Cat",
-    face: "😺",
-    body: "#ff8fd0",
-    accent: "#f6c890",
-    bio: "Runs on Pop-Tarts and 2011 nostalgia. Leaves a rainbow, not a carbon footprint.",
-  },
-  {
-    id: "grumpy",
-    name: "Grumpy Cat",
-    face: "😾",
-    body: "#c9b49a",
-    accent: "#6b5643",
-    bio: "Did not want to race. Will win anyway, purely out of spite.",
-  },
-  {
-    id: "pop",
-    name: "Pop Cat",
-    face: "😮",
-    body: "#f2d39b",
-    accent: "#ffffff",
-    bio: "Mouth open 100% of the time. Communicates exclusively in 'pop'.",
-  },
-  {
-    id: "maxwell",
-    name: "Maxwell",
-    face: "😼",
-    body: "#2b2b2b",
-    accent: "#f4f4f4",
-    bio: "Weighs 9kg. Spins to 8-bit polka. Unstoppable once rolling.",
-  },
-  {
-    id: "huh",
-    name: "Huh Cat",
-    face: "🙀",
-    body: "#ff9f43",
-    accent: "#ffe0b8",
-    bio: "Huh? Huh?? Huuuh??? Still loading the race rules.",
-  },
-];
+const LOOK: Record<CatId, { face: string; body: string; accent: string }> = {
+  nyan: { face: "😺", body: "#ff8fd0", accent: "#f6c890" },
+  grumpy: { face: "😾", body: "#c9b49a", accent: "#6b5643" },
+  pop: { face: "😮", body: "#f2d39b", accent: "#ffffff" },
+  maxwell: { face: "😼", body: "#2b2b2b", accent: "#f4f4f4" },
+  huh: { face: "🙀", body: "#ff9f43", accent: "#ffe0b8" },
+  keyboard: { face: "😸", body: "#f0b25c", accent: "#7fc8ff" },
+  smudge: { face: "😾", body: "#f7f2ea", accent: "#e8d9c4" },
+  bongo: { face: "😺", body: "#ffffff", accent: "#ff7a3d" },
+};
+
+export const CATS: Cat[] = MEME_CATS.map((m) => ({ id: m.id, name: m.name, img: m.img, bio: m.tagline, ...LOOK[m.id] }));
 
 export function getCat(id: string | null | undefined): Cat {
-  return CATS.find((c) => c.id === id) ?? CATS[0];
+  return CATS.find((c) => c.id === id) ?? CATS.find((c) => c.id === "nyan")!;
 }

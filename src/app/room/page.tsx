@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import QRCode from "react-qr-code";
 import DeviceGuide from "@/components/DeviceGuide";
+import MemeFace from "@/components/MemeFace";
+import { MEME_CATS, memeCat } from "@/lib/memeCats";
 import { getSupabase } from "@/lib/supabase";
 import {
   CAT_EMOJI,
@@ -24,7 +26,7 @@ import {
 
 type Player = { key: string; nickname: string; catEmoji: string; joinedAt: number; bot?: boolean };
 const BOT_NAMES = ["Robo Whiskers", "Purr-3000", "Mecha Mittens", "Cyber Tabby"];
-const BOT_EMOJI = ["🐈", "😼", "😸", "😻"];
+const BOT_EMOJI = MEME_CATS.slice(4).map((m) => m.img);
 type Prog = { progress: number; shakes: number; topSpeed: number };
 
 const box: React.CSSProperties = {
@@ -82,7 +84,7 @@ export default function RoomPage() {
     setJoinedAt(Date.now());
     if (qs) setCode(qs.toUpperCase().slice(0, 4));
     setNickname(nick);
-    setCatEmoji((cat && CAT_EMOJI[cat]) || FALLBACK_EMOJI[Math.floor(Math.random() * FALLBACK_EMOJI.length)]);
+    setCatEmoji(memeCat(cat)?.img || (cat && CAT_EMOJI[cat]) || FALLBACK_EMOJI[Math.floor(Math.random() * FALLBACK_EMOJI.length)]);
     if (nick) setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -363,7 +365,7 @@ export default function RoomPage() {
               setReady(true);
             }}
           >
-            {catEmoji} Let&apos;s go
+            <MemeFace v={catEmoji} size={22} /> Let&apos;s go
           </button>
         </div>
       </main>
@@ -416,7 +418,7 @@ export default function RoomPage() {
           {[1, 0, 2].map((i) =>
             ranking[i] ? (
               <div key={i} style={{ textAlign: "center" }}>
-                <div style={{ fontSize: 40 }}>{ranking[i].catEmoji}</div>
+                <div style={{ fontSize: 40 }}><MemeFace v={ranking[i].catEmoji} size={48} bob /></div>
                 <div style={{ fontSize: 12 }}>
                   {ranking[i].nickname}
                   {ranking[i].bot ? " 🤖" : ""}
@@ -439,7 +441,7 @@ export default function RoomPage() {
         <ol style={{ ...box, minWidth: 280 }}>
           {ranking.map((r) => (
             <li key={r.key} style={{ fontWeight: r.key === myKey ? "bold" : undefined }}>
-              {r.catEmoji} {r.nickname}
+              <MemeFace v={r.catEmoji} size={22} /> {r.nickname}
               {r.bot ? " 🤖" : ""}: {r.shakes} shakes, top {r.topSpeed}/s
             </li>
           ))}
@@ -481,7 +483,7 @@ export default function RoomPage() {
                     transition: "left 0.2s linear",
                   }}
                 >
-                  {p.catEmoji}
+                  <MemeFace v={p.catEmoji} size={38} bob />
                 </span>
               </div>
             );
@@ -519,7 +521,7 @@ export default function RoomPage() {
       <ul style={{ ...box, minWidth: 260, listStyle: "none" }}>
         {racers.map((p, i) => (
           <li key={p.key}>
-            {p.catEmoji} {p.nickname} {p.bot ? "🤖" : ""} {i === 0 ? "(host)" : ""} {p.key === myKey ? "(you)" : ""}
+            <MemeFace v={p.catEmoji} size={22} /> {p.nickname} {p.bot ? "🤖" : ""} {i === 0 ? "(host)" : ""} {p.key === myKey ? "(you)" : ""}
           </li>
         ))}
       </ul>
