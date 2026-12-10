@@ -6,8 +6,11 @@ export const SHAKE_MS = 5000;
 export const LOOK_MS = 3000;
 export const ROUNDS = 3;
 export const MAX_RATE = 6;
-const MIN_GAP = 1000 / MAX_RATE;
+const CAUGHT_GAP = 300;
 const PENALTY = 2;
+const PAR_RATE = 3.8;
+const PAR_WEIGHT = 0.4;
+const LEAD = 1.5;
 
 export type Phase = "ready" | "countdown" | "shake" | "look" | "finished";
 
@@ -112,15 +115,17 @@ export type ShakeResult = "move" | "caught" | "ignored";
 
 export function addShake(r: Race, now: number): ShakeResult {
   if (r.phase !== "shake" && r.phase !== "look") return "ignored";
-  if (now - r.lastShake < MIN_GAP) return "ignored";
-  r.lastShake = now;
   const me = player(r);
   if (r.phase === "look") {
+    if (now - r.lastShake < CAUGHT_GAP) return "ignored";
+    r.lastShake = now;
     me.dist = Math.max(0, me.dist - PENALTY);
     me.caughtAt = now;
     r.caught++;
     return "caught";
   }
+  if (playerRate(r, now, 1000) >= MAX_RATE) return "ignored";
+  r.lastShake = now;
   r.shakes.push(now);
   if (r.shakes.length > 60) r.shakes.shift();
   r.totalShakes++;
@@ -164,11 +169,12 @@ export function stepRace(r: Race, now: number, dt: number) {
     for (const b of r.racers) {
       if (b.isPlayer || b.finishedAt !== null) continue;
       if (now >= b.nextRoll) {
-        b.factor = b.slow ? rand(0.55, 0.8) : 1 + (Math.random() < 0.45 ? 1 : -1) * rand(0.15, 0.3);
+        b.factor = b.slow ? rand(0.55, 0.8) : 1 + (Math.random() < 0.5 ? 1 : -1) * rand(0.15, 0.3);
         b.nextRoll = now + rand(700, 1300);
       }
-      const rubber = clamp((me.dist - b.dist) * 0.3, -1.5, b.slow ? 0.6 : 2.2);
-      const speed = Math.max(b.minSpeed, rate * b.factor + rubber);
+      const pace = rate * (1 - PAR_WEIGHT) + PAR_RATE * PAR_WEIGHT;
+      const rubber = clamp((me.dist + LEAD - b.dist) * 0.25, -1.2, b.slow ? 0.6 : 1.8);
+      const speed = Math.max(b.minSpeed, pace * b.factor + rubber);
       b.dist = Math.min(FINISH, b.dist + speed * dt);
       b.lastMove = now;
       if (b.dist >= FINISH) b.finishedAt = now;
