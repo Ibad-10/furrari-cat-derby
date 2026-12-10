@@ -31,6 +31,9 @@ export default function Home() {
         <Link href="/setup" className="nes-btn is-error big-btn text-center">
           RACE 3 BOT CATS
         </Link>
+        <Link href="/character" className="nes-btn is-warning big-btn text-center">
+          CREATE YOUR CAT CHARACTER
+        </Link>
         <button type="button" className="nes-btn is-disabled big-btn" disabled>
           MULTIPLAYER (soon)
         </button>
