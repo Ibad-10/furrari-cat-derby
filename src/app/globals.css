@@ -1057,7 +1057,7 @@ h1,
 /* ---------- Laptop: wide cabinet (setup/room) + arcade side panels ---------- */
 @media (min-width: 1024px) {
   .cab-wide .cab-screen {
-    width: min(calc(820px * var(--cab-zoom)), calc(100vw - 600px));
+    width: min(760px, calc((100vw - 640px) / var(--cab-zoom)));
   }
   .cab-wide .setup-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1110,4 +1110,13 @@ h1,
   .arcade-side {
     display: none;
   }
+}
+
+.shake-wink {
+  animation: shake-wink-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes shake-wink-pop {
+  0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+  70% { transform: scale(1.15) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
 }
