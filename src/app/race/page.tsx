@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import CommentatorCaption from "@/components/CommentatorCaption";
 import PixelCat from "@/components/PixelCat";
+import { AnimatedCat, PopIn, ScreenShake } from "@/components/fx";
+import { Badge, GameButton, HudBar, Panel, ProgressLane } from "@/components/ui";
+import DeviceGuide from "@/components/DeviceGuide";
 import LondonSkyline, { Stars } from "@/components/LondonSkyline";
 import FinishScreen, { ordinal } from "@/components/FinishScreen";
 import { getCat } from "@/lib/cats";
@@ -21,7 +25,7 @@ import {
   type Race,
 } from "@/lib/game";
 import { loadProfile } from "@/lib/profile";
-import { getRoast, localRoast, playRoast, type RoastContext, type RoastEvent } from "@/lib/roast";
+import { getCommentator, pickEvent, type CommentatorEvent } from "@/lib/commentator";
 import { requestMotionPermission, requestWakeLock, startShakeDetector } from "@/lib/shake";
 import { buzz, sfx, unlockAudio } from "@/lib/sound";
 import { saveRaceResult } from "@/lib/supabase";
@@ -40,16 +44,16 @@ type EvState = {
   pos: number;
   count: number;
   lastRoast: number;
+  saidPos: number;
   finished: boolean;
 };
 
-const freshEv = (): EvState => ({ phase: "ready", step: -1, pos: 0, count: -1, lastRoast: 0, finished: false });
+const freshEv = (): EvState => ({ phase: "ready", step: -1, pos: 0, count: -1, lastRoast: 0, saidPos: 0, finished: false });
 
 export default function RacePage() {
   const raceRef = useRef<Race | null>(null);
   const evRef = useRef<EvState>(freshEv());
   const [now, setNow] = useState(0);
-  const [caption, setCaption] = useState("Shake your phone like it owes you money.");
   const [motion, setMotion] = useState<"unknown" | "on" | "off">("unknown");
   const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "offline">("idle");
   const [, force] = useState(0);
@@ -67,37 +71,33 @@ export default function RacePage() {
 
   useEffect(() => {
     newRace();
+    getCommentator().prefetch("round_start", { you: raceRef.current?.racers[0].name, round: 1 });
     return () => {
       stopShakeRef.current?.();
       void wakeRef.current?.release().catch(() => {});
-      window.speechSynthesis?.cancel();
+      getCommentator().stop();
     };
   }, [newRace]);
 
-  const roast = useCallback((event: RoastEvent, priority = false) => {
+  const roast = useCallback((event?: CommentatorEvent) => {
     const r = raceRef.current;
     if (!r) return;
-    const t = performance.now();
-    if (!priority && t - evRef.current.lastRoast < 4000) return;
-    evRef.current.lastRoast = t;
-    const me = r.racers[0];
+    const ev = evRef.current;
     const order = standings(r);
-    const ctx: RoastContext = {
-      event,
-      leader: order[0].isPlayer ? me.name : order[0].name,
-      last: order[3].isPlayer ? `${me.name}'s ${me.cat.name}` : order[3].name,
+    const rank = position(r);
+    const shakeRate = playerRate(r, performance.now());
+    const ctx = {
+      you: r.racers[0].name,
+      leader: order[0].name,
+      last: order[order.length - 1].name,
+      players: order.length,
       round: Math.floor(Math.max(0, r.step) / 2) + 1,
-      nickname: me.name,
-      catName: me.cat.name,
-      position: position(r),
-      speed: Number(playerRate(r, t).toFixed(1)),
-      totalShakes: r.totalShakes,
+      shakeRate,
     };
-    const fast = event === "caught" || event === "last" || event === "start";
-    void (fast ? Promise.resolve(localRoast(ctx)) : getRoast(ctx)).then((res) => {
-      setCaption(res.text);
-      playRoast(res);
-    });
+    const commentator = getCommentator();
+    if (event === "look") commentator.prefetch(pickEvent(shakeRate, rank, rank, order.length), ctx);
+    else if (!event) commentator.prefetch("look", ctx);
+    if (commentator.say(event ?? pickEvent(shakeRate, rank, ev.saidPos || null, order.length), ctx)) ev.saidPos = rank;
   }, []);
 
   const finish = useCallback(
@@ -106,7 +106,7 @@ export default function RacePage() {
       if (rank === 1) sfx.win();
       else sfx.lose();
       buzz(rank === 1 ? [100, 50, 100, 50, 300] : 400);
-      roast(rank === 1 ? "win" : "lose", true);
+      roast(rank === 1 ? "finish_win" : "finish_lose");
       const me = r.racers[0];
       setSaved("saving");
       void saveRaceResult({
@@ -144,7 +144,6 @@ export default function RacePage() {
           if (r.phase === "shake") {
             sfx.go();
             buzz(120);
-            if (r.step === 0) roast("start", true);
           } else if (r.phase === "look") {
             sfx.look();
             buzz([200, 80, 200]);
@@ -158,12 +157,13 @@ export default function RacePage() {
             if (pos === 4) {
               sfx.alarm();
               buzz([300, 100, 300]);
-              roast("last", true);
-            } else if (pos === 1) roast("lead");
+            }
           }
           ev.pos = pos;
-          if (r.phase === "shake" && t - r.lastShake > 2500 && t - r.phaseStart > 2000) roast("idle");
-          else if (t - ev.lastRoast > 7000) roast(pos === 1 ? "lead" : pos === 4 ? "last" : "mid");
+          if (r.phase === "shake" && t - ev.lastRoast > 500) {
+            ev.lastRoast = t;
+            roast();
+          }
         }
         if (r.phase === "finished") {
           ev.finished = true;
@@ -189,9 +189,8 @@ export default function RacePage() {
     } else if (res === "caught") {
       sfx.caught();
       buzz([80, 40, 80]);
-      roast("caught", true);
     }
-  }, [roast]);
+  }, []);
 
   const onShakeRef = useRef(onShake);
   useEffect(() => {
@@ -211,6 +210,7 @@ export default function RacePage() {
 
   async function enable() {
     unlockAudio();
+    getCommentator().unlock();
     const ok = await requestMotionPermission();
     if (ok) {
       stopShakeRef.current?.();
@@ -225,6 +225,7 @@ export default function RacePage() {
     const r = raceRef.current;
     if (!r) return;
     startCountdown(r, performance.now());
+    roast("round_start");
     setNow(performance.now());
   }
 
@@ -236,7 +237,13 @@ export default function RacePage() {
   const r = raceRef.current;
   if (!r) return <main className="night-sky flex-1" />;
 
-  if (r.phase === "finished" && evRef.current.finished) return <FinishScreen race={r} saved={saved} onRematch={rematch} />;
+  if (r.phase === "finished" && evRef.current.finished)
+    return (
+      <>
+        <CommentatorCaption />
+        <FinishScreen race={r} saved={saved} onRematch={rematch} />
+      </>
+    );
 
   const pos = r.phase === "shake" || r.phase === "look" ? position(r) : 0;
   const bg = pos === 1 ? BG.first : pos === 4 ? BG.last : pos ? BG.mid : BG.idle;
@@ -247,109 +254,125 @@ export default function RacePage() {
   const round = Math.min(ROUNDS, Math.floor(Math.max(0, r.step) / 2) + 1);
   const me = r.racers[0];
 
+  const speed = r.phase === "shake" ? playerRate(r, now) : 0;
+  const phaseName = r.phase === "shake" ? "SHAKE" : r.phase === "look" ? "LOOK" : r.phase === "countdown" ? "READY" : "GRID";
+  const meMoving = r.phase === "shake" && now - me.lastMove < 250;
+
   return (
-    <main className="race-bg relative flex flex-col w-full max-w-md mx-auto min-h-dvh overflow-hidden select-none" style={{ backgroundColor: bg }}>
+    <main
+      className="race-bg relative flex flex-col w-full max-w-md mx-auto min-h-dvh overflow-hidden select-none"
+      style={{ background: `linear-gradient(180deg, ${bg} 0%, #0b0d2a 60%)` }}
+    >
+      <CommentatorCaption />
+      {(r.phase === "shake" || r.phase === "look") && (
+        <div key={`f${r.step}`} className="phase-flash" style={{ background: r.phase === "shake" ? "#dc241f" : "#ffd200" }} aria-hidden />
+      )}
       {r.phase === "ready" && (
-        <div className="absolute inset-0 z-50 night-sky flex flex-col items-center justify-center gap-6 px-6 text-center">
+        <div className="absolute inset-0 z-50 night-sky flex flex-col items-center justify-center gap-6 px-5 text-center">
           <Stars />
-          <PixelCat cat={me.cat} photoUrl={me.photoUrl} running size={110} />
-          <h1 className="pixel-title text-[18px] mt-4 relative">Ready, {me.name}?</h1>
-          <p className="text-[10px] leading-5 text-white/80 relative">
-            SHAKE! = shake your phone (or tap) to run.
-            <br />
-            LOOK! = FREEZE. Move and you slide back.
-            <br />3 rounds. Beat 3 bot cats.
-          </p>
-          <button type="button" className="nes-btn is-warning big-btn relative" onClick={enable}>
-            ENABLE SHAKING
-          </button>
+          <DeviceGuide className="w-full" />
+          <AnimatedCat cat={me.cat} photoUrl={me.photoUrl} size={110} mode="bounce" />
+          <h1 className="pixel-title text-[18px] mt-2 relative">READY, {me.name.toUpperCase()}?</h1>
+          <Panel title="HOW TO PLAY" className="relative w-full text-left">
+            <ul className="flex flex-col gap-3 text-[9px] leading-4">
+              <li>
+                <Badge bg="#dc241f" fg="#fff">SHAKE!</Badge> shake your phone (or tap) to run.
+              </li>
+              <li>
+                <Badge>LOOK!</Badge> FREEZE. Move and you slide back.
+              </li>
+              <li className="text-white/70">{ROUNDS} rounds. Beat 3 bot cats.</li>
+            </ul>
+          </Panel>
+          <div className="relative w-full">
+            <GameButton color="gold" size="lg" onClick={enable} wiggle>
+              START ENGINES ▶
+            </GameButton>
+          </div>
           <Link href="/setup" className="text-[10px] text-white/60 relative">
-            &lt; change cat
+            &lt; CHANGE CAT
           </Link>
         </div>
       )}
 
-      <header className="flex items-center justify-between px-3 pt-3 text-[10px] relative z-10">
-        <span>
-          ROUND {round}/{ROUNDS}
-        </span>
-        <span className="text-[20px]" style={{ textShadow: "2px 2px 0 #000" }}>
-          {pos ? ordinal(pos) : ""}
-        </span>
-        <span>{r.totalShakes} shakes</span>
-      </header>
+      <HudBar round={round} rounds={ROUNDS} phase={phaseName} pos={pos} speed={speed} />
 
-      <div className="relative z-10 flex flex-col items-center px-3 pt-2 h-28">
+      <div className="relative z-10 flex flex-col items-center justify-center px-3 pt-2 h-32">
         {r.phase === "countdown" ? (
-          <span key={Math.ceil(remaining / 1000)} className="pixel-title text-[64px] pop-in">
-            {Math.max(1, Math.ceil(remaining / 1000))}
-          </span>
+          <PopIn key={Math.ceil(remaining / 1000)} from={2.6}>
+            <span className="callout text-[72px] text-[#ffd200]">{Math.max(1, Math.ceil(remaining / 1000))}</span>
+          </PopIn>
         ) : r.phase === "shake" ? (
-          <span key={`s${r.step}`} className="pixel-title text-[48px] pop-in shake-x">
-            SHAKE!
-          </span>
+          <PopIn key={`s${r.step}`} from={3}>
+            <span className="callout text-[50px] text-white shake-x inline-block">SHAKE!</span>
+          </PopIn>
         ) : r.phase === "look" ? (
-          <span key={`l${r.step}`} className="pixel-title text-[48px] pop-in text-[#ffd200]">
-            <span className="font-emoji">👀</span> LOOK!
-          </span>
+          <PopIn key={`l${r.step}`} from={3}>
+            <span className="callout text-[46px] text-[#ffd200]">
+              <span className="font-emoji">👀</span> LOOK!
+            </span>
+          </PopIn>
         ) : null}
         {(r.phase === "shake" || r.phase === "look") && (
-          <div className="w-full h-3 mt-2 border-2 border-black bg-black/40">
-            <div className="h-full bg-white" style={{ width: `${frac * 100}%` }} />
+          <div className="timer-bar w-full mt-3">
+            <i style={{ width: `${frac * 100}%`, background: r.phase === "shake" ? "#b6ff3b" : "#ffd200" }} />
           </div>
         )}
         {r.phase === "look" && <p className="text-[10px] mt-2 blink">FREEZE! DON&apos;T MOVE!</p>}
       </div>
 
-      <section className="relative z-10 mx-2 border-4 border-black bg-black/25">
-        <LondonSkyline className="h-20 opacity-90" bus={false} />
-        <div className="relative">
-          {r.racers.map((x) => {
-            const p = x.dist / FINISH;
-            const running = r.phase === "shake" && now - x.lastMove < 250;
-            const caught = now - x.caughtAt < 700;
-            return (
-              <div key={x.id} className={`lane ${x.isPlayer ? "bg-white/15" : ""}`}>
-                <span className={`absolute left-1 top-1 text-[7px] z-10 ${x.isPlayer ? "text-[#ffd200]" : "text-white/80"}`}>
-                  {x.isPlayer ? `YOU: ${x.name}` : x.name}
-                </span>
-                <div className="finish-line" />
-                <div
-                  className={`absolute bottom-1 ${caught ? "shake-x" : ""}`}
-                  style={{ left: `calc((100% - 70px) * ${p.toFixed(4)})`, transition: x.isPlayer ? "left 120ms linear" : undefined }}
+      <ScreenShake active={meMoving} intensity={2} className="relative z-10 mx-2">
+        <section className="track">
+          <LondonSkyline className="h-16 opacity-90" bus={false} />
+          <div className="relative">
+            {r.racers.map((x, i) => {
+              const running = r.phase === "shake" && now - x.lastMove < 250;
+              const caught = now - x.caughtAt < 700;
+              const rank = pos ? order.findIndex((o) => o.id === x.id) + 1 : 0;
+              return (
+                <ProgressLane
+                  key={x.id}
+                  n={i + 1}
+                  progress={x.dist / FINISH}
+                  me={x.isPlayer}
+                  moving={running}
+                  rank={rank}
+                  label={x.isPlayer ? `YOU: ${x.name}` : x.name}
+                  overlay={
+                    r.phase === "look" && x.id === lastId ? (
+                      <div className="storm font-emoji">
+                        {STORM.map((s, j) => (
+                          <span key={j} style={{ left: `${s.left}%`, animationDelay: `${s.delay}s` }}>
+                            {s.e}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null
+                  }
                 >
-                  <PixelCat cat={x.cat} photoUrl={x.photoUrl} running={running} size={52} />
-                  {caught && <span className="font-emoji absolute -top-7 left-1 text-[20px]">😱</span>}
-                </div>
-                {r.phase === "look" && x.id === lastId && (
-                  <div className="storm font-emoji">
-                    {STORM.map((s, i) => (
-                      <span key={i} style={{ left: `${s.left}%`, animationDelay: `${s.delay}s` }}>
-                        {s.e}
-                      </span>
-                    ))}
+                  <div className={`relative ${caught ? "shake-x" : ""}`}>
+                    {running && (!x.isPlayer || speed > 2.5) && <span className="speed-lines" aria-hidden />}
+                    <PixelCat cat={x.cat} photoUrl={x.photoUrl} running={running} size={52} />
+                    {caught && <span className="font-emoji absolute -top-7 left-1 text-[20px]">😱</span>}
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                </ProgressLane>
+              );
+            })}
+          </div>
+        </section>
+      </ScreenShake>
 
-      <div className="relative z-10 px-3 pt-4">
-        <div className="nes-balloon from-left w-full text-black text-[10px]! leading-5 min-h-16 m-0!">
-          <p>{caption}</p>
-        </div>
-      </div>
-
-      <div className="relative z-10 mt-auto px-3 pb-4 pt-2 flex flex-col gap-2">
+      <div className="relative z-10 mt-auto px-3 pb-5 pt-3 flex flex-col gap-2">
         <div className="flex justify-between text-[8px] text-white/80 px-1">
-          <span>{motion === "on" ? "SHAKE SENSOR: ON" : motion === "off" ? "Laptop? Mash SPACE" : ""}</span>
-          <span>TOP {r.topSpeed.toFixed(1)}/s</span>
+          <span>{motion === "on" ? "SHAKE SENSOR: ON" : motion === "off" ? "NO SENSOR: TAP!" : ""}</span>
+          <span>
+            {r.totalShakes} SHAKES · TOP {r.topSpeed.toFixed(1)}/s
+          </span>
         </div>
         <button
           type="button"
-          className={`nes-btn ${r.phase === "look" ? "is-warning" : "is-primary"} big-btn tap-btn`}
+          className="pixel-btn tap-btn active:translate-x-[6px] active:translate-y-[6px] active:shadow-none!"
+          style={r.phase === "look" ? { background: "#ffd200", color: "#000" } : { background: "#0019a8", color: "#fff" }}
           onPointerDown={(e) => {
             e.preventDefault();
             onShake();

@@ -38,7 +38,7 @@ function RookieFace() {
 export default function DriverCard({ photo, persona, issue }: { photo?: string; persona: CatPersona | null; issue: number }) {
   const serial = String(issue).padStart(3, "0");
   return (
-    <article className={`${s.card} nes-container`} aria-label="Racing cat trading card">
+    <article className={`${s.card} nes-container holo`} aria-label="Racing cat trading card">
       <div className={s.cardHead}><span><b>FCD</b> MOTOR CLUB</span><span>LDN / S01</span></div>
       <div className={s.scene}>
         <TrackArt />

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import QRCode from "react-qr-code";
+import DeviceGuide from "@/components/DeviceGuide";
 import { getSupabase } from "@/lib/supabase";
 import {
   CAT_EMOJI,
@@ -491,6 +492,7 @@ export default function RoomPage() {
   return (
     <main style={wrap}>
       <h1 style={{ margin: 0 }}>Room {code}</h1>
+      <DeviceGuide />
       {joinUrl && (
         <div style={{ ...box, padding: 12 }}>
           <QRCode value={joinUrl} size={160} />

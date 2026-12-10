@@ -37,9 +37,9 @@ export function Leaderboard() {
       {rows.map((r, i) => {
         const cat = getCat(r.cat_id);
         return (
-          <li key={`${r.nickname}-${i}`} className="flex items-center gap-2 text-[10px]">
-            <span className="w-6 text-right" style={{ color: i === 0 ? "#ffd200" : i < 3 ? "#ff9f43" : "#fff" }}>
-              {i + 1}.
+          <li key={`${r.nickname}-${i}`} className="flex items-center gap-2 text-[10px] pb-2 border-b-2 border-dashed border-white/15 last:border-0 last:pb-0">
+            <span className="w-7 py-1 text-center text-[8px] border-2 border-black text-black" style={{ background: i === 0 ? "#ffd200" : i === 1 ? "#c0c0c0" : i === 2 ? "#cd7f32" : "#fff" }}>
+              {i + 1}
             </span>
             <span
               className="font-emoji flex items-center justify-center shrink-0 overflow-hidden"
@@ -53,7 +53,7 @@ export function Leaderboard() {
               )}
             </span>
             <span className="flex-1 truncate">{r.nickname}</span>
-            <span className="text-[#92cc41]">{Number(r.top_speed ?? 0).toFixed(1)}/s</span>
+            <span className="text-[#b6ff3b]">{Number(r.top_speed ?? 0).toFixed(1)}/s</span>
             <span className="w-12 text-right text-[#ffd200]">{r.wins ?? 0}W</span>
           </li>
         );

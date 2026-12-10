@@ -1,5 +1,7 @@
 "use client";
 
+import { markMotionDenied } from "./device";
+
 type DMEWithPermission = typeof DeviceMotionEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
 
 export async function requestMotionPermission(): Promise<boolean> {
@@ -7,8 +9,11 @@ export async function requestMotionPermission(): Promise<boolean> {
   const DME = DeviceMotionEvent as DMEWithPermission;
   if (typeof DME.requestPermission === "function") {
     try {
-      return (await DME.requestPermission()) === "granted";
+      const ok = (await DME.requestPermission()) === "granted";
+      if (!ok) markMotionDenied();
+      return ok;
     } catch {
+      markMotionDenied();
       return false;
     }
   }

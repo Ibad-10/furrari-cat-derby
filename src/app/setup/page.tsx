@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import PixelCat from "@/components/PixelCat";
+import { AnimatedCat } from "@/components/fx";
+import { Badge, GameButton, Panel } from "@/components/ui";
 import { Stars } from "@/components/LondonSkyline";
 import { CATS, type CatId } from "@/lib/cats";
 import { loadProfile, saveProfile } from "@/lib/profile";
@@ -52,81 +54,82 @@ export default function SetupPage() {
   const selected = CATS.find((c) => c.id === catId) ?? CATS[0];
 
   return (
-    <main className="night-sky relative flex flex-col flex-1 w-full max-w-md mx-auto px-4 py-6 gap-5">
+    <main className="night-sky relative flex flex-col flex-1 w-full max-w-md mx-auto px-4 py-5 gap-6">
       <Stars />
       <div className="relative z-10 flex items-center justify-between">
         <Link href="/" className="text-[10px] text-white/70">
           &lt; HOME
         </Link>
-        <span className="text-[10px] text-[#ffd200]">PIT STOP</span>
+        <Badge bg="#dc241f" fg="#fff">PIT STOP</Badge>
       </div>
 
-      <h1 className="pixel-title relative z-10 text-[18px]">Pick your racer</h1>
+      <h1 className="pixel-title relative z-10 text-[18px] text-center">SELECT YOUR RACER</h1>
 
-      <div className="relative z-10 nes-field">
-        <label htmlFor="nick" className="text-[10px] block mb-2">
-          YOUR NICKNAME
-        </label>
+      <Panel title="PLAYER 1" tone="red" className="relative z-10 flex flex-col items-center gap-3">
+        <div className="pt-5 pb-1">
+          <AnimatedCat key={selected.id} cat={selected} photoUrl={photoUrl} size={110} mode="run" />
+        </div>
+        <p className="text-[13px] text-[#ffd200]">{selected.name.toUpperCase()}</p>
+        <p className="text-[9px] leading-4 text-center text-white/80 min-h-8">{selected.bio}</p>
+      </Panel>
+
+      <div className="relative z-10 grid grid-cols-3 gap-x-3 gap-y-5">
+        {CATS.map((c, i) => {
+          const on = c.id === catId;
+          return (
+            <button key={c.id} type="button" onClick={() => setCatId(c.id)} aria-pressed={on} className={`cat-card ${on ? "is-on" : ""}`}>
+              {on && <span className="p1">P1</span>}
+              <AnimatedCat cat={c} size={46} mode={on ? "run" : "bob"} delay={i * 0.15} />
+              <span className="text-[7px] leading-3 text-center" style={{ color: on ? "#ffd200" : "#fff" }}>
+                {c.name.toUpperCase()}
+              </span>
+            </button>
+          );
+        })}
+        <Link href="/character" className="cat-card justify-center">
+          <span className="text-[22px] text-[#ffd200]">+</span>
+          <span className="text-[7px] leading-3 text-center">MAKE YOUR OWN</span>
+        </Link>
+      </div>
+
+      <Panel title="NICKNAME" tone="blue" className="relative z-10">
         <input
           id="nick"
-          className="nes-input is-dark"
+          aria-label="Your nickname"
+          className="game-input"
           maxLength={16}
           placeholder="e.g. Shakespeare"
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
           autoComplete="off"
         />
-      </div>
+      </Panel>
 
-      <div className="relative z-10 flex flex-col items-center gap-3 py-4">
-        <PixelCat cat={selected} photoUrl={photoUrl} running size={120} />
-        <p className="text-[12px] text-[#ffd200] mt-3">{selected.name}</p>
-        <p className="text-[9px] leading-4 text-center text-white/80 min-h-8">{selected.bio}</p>
-      </div>
-
-      <div className="relative z-10 grid grid-cols-1 gap-3">
-        {CATS.map((c) => {
-          const on = c.id === catId;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setCatId(c.id)}
-              className={`nes-container is-rounded is-dark flex! items-center gap-4 text-left p-3! m-0! ${on ? "ring-4 ring-[#ffd200]" : ""}`}
-              style={{ minHeight: 72 }}
-            >
-              <PixelCat cat={c} size={52} running={on} />
-              <span className="flex flex-col gap-1 flex-1">
-                <span className="text-[11px]" style={{ color: on ? "#ffd200" : "#fff" }}>
-                  {c.name}
-                </span>
-                <span className="text-[8px] leading-3 text-white/60">{c.bio}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="relative z-10 nes-container is-dark with-title">
-        <p className="title text-[10px]">YOUR ACTUAL CAT (optional)</p>
-        <p className="text-[9px] leading-4 text-white/70 mb-3">Upload a photo and it becomes your racer&apos;s head.</p>
+      <Panel title="YOUR ACTUAL CAT (OPTIONAL)" className="relative z-10">
+        <p className="text-[9px] leading-4 text-white/70 mb-4">Upload a photo and it becomes your racer&apos;s head.</p>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
-        <div className="flex gap-2">
-          <button type="button" className="nes-btn is-primary flex-1 text-[10px]!" onClick={() => fileRef.current?.click()} disabled={uploading}>
-            {uploading ? "UPLOADING..." : photoUrl ? "CHANGE PHOTO" : "ADD PHOTO"}
-          </button>
+        <div className="flex gap-3">
+          <div className="flex-1">
+            <GameButton color="blue" size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
+              {uploading ? "UPLOADING..." : photoUrl ? "CHANGE PHOTO" : "ADD PHOTO"}
+            </GameButton>
+          </div>
           {photoUrl && (
-            <button type="button" className="nes-btn text-[10px]!" onClick={() => { setPhotoUrl(null); setNote(""); }}>
-              X
-            </button>
+            <div className="w-14">
+              <GameButton color="white" size="sm" onClick={() => { setPhotoUrl(null); setNote(""); }}>
+                X
+              </GameButton>
+            </div>
           )}
         </div>
-        {note && <p className="text-[8px] mt-2 text-[#92cc41]">{note}</p>}
-      </div>
+        {note && <p className="text-[8px] mt-3 text-[#b6ff3b]">{note}</p>}
+      </Panel>
 
-      <button type="button" className="relative z-10 nes-btn is-success big-btn sticky bottom-4" onClick={start} disabled={uploading}>
-        TO THE START LINE!
-      </button>
+      <div className="sticky bottom-4 z-20 pb-2">
+        <GameButton color="lime" size="lg" onClick={start} disabled={uploading} wiggle>
+          TO THE START LINE! ▶
+        </GameButton>
+      </div>
     </main>
   );
 }

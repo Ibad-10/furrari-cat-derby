@@ -1,55 +1,56 @@
-import Link from "next/link";
 import LondonSkyline, { Stars } from "@/components/LondonSkyline";
-import PixelCat from "@/components/PixelCat";
 import { Leaderboard, ShareQR } from "@/components/HomeWidgets";
+import OnlineCount from "@/components/OnlineCount";
+import { CatParade, PopIn, ShimmerTitle } from "@/components/fx";
+import { GameButton, Panel } from "@/components/ui";
 import { CATS } from "@/lib/cats";
 
 export default function Home() {
   return (
     <main className="night-sky relative flex flex-col flex-1 w-full max-w-md mx-auto overflow-x-hidden">
       <Stars />
-      <section className="relative z-10 px-4 pt-8 flex flex-col gap-5">
-        <p className="text-[10px] text-[#ffd200] tracking-widest">FURRARI CAT DERBY</p>
-        <h1 className="pixel-title text-[22px] text-white">
-          Shake your phone. Race your cat across London.
-        </h1>
-        <p className="text-[11px] leading-5 text-white/80">
-          Add your cat, shake to run, race 3 bot cats or your friends.
-        </p>
+      <section className="relative z-10 px-4 pt-6 flex flex-col items-center gap-3 text-center">
+        <OnlineCount />
+        <PopIn>
+          <h1 className="text-[30px] mt-2">
+            <ShimmerTitle>FURRARI</ShimmerTitle>
+            <br />
+            <span className="pixel-title text-[20px] text-white">CAT DERBY</span>
+          </h1>
+        </PopIn>
+        <p className="text-[9px] leading-5 text-[#ffd200] blink">SHAKE YOUR PHONE. RACE ACROSS LONDON.</p>
       </section>
 
-      <div className="relative z-10 h-40 mt-4">
+      <div className="relative z-10 h-44 mt-2">
+        <div className="skyline-far" aria-hidden />
         <LondonSkyline className="absolute inset-0 h-full" />
-        <div className="absolute bottom-3 left-0 right-0 flex justify-around">
-          {CATS.slice(0, 4).map((c, i) => (
-            <PixelCat key={c.id} cat={c} running size={i % 2 ? 44 : 52} />
-          ))}
-        </div>
+        <CatParade cats={CATS} size={42} className="absolute bottom-2 left-0" />
       </div>
+      <div className="road relative z-10" aria-hidden />
 
-      <section className="relative z-10 px-4 py-6 flex flex-col gap-4 bg-[#12122e]">
-        <Link href="/setup" className="nes-btn is-error big-btn text-center">
-          RACE 3 BOT CATS
-        </Link>
-        <Link href="/character" className="nes-btn is-warning big-btn text-center">
-          CREATE YOUR CAT CHARACTER
-        </Link>
-        <button type="button" className="nes-btn is-disabled big-btn" disabled>
-          MULTIPLAYER (soon)
-        </button>
+      <section className="relative z-10 px-4 pt-7 pb-6 flex flex-col gap-5 bg-[#0b0d2a]">
+        <GameButton href="/setup" color="red" size="lg" wiggle>
+          ▶ PLAY SOLO
+        </GameButton>
+        <GameButton href="/room" color="blue" size="lg">
+          MULTIPLAYER ROOM
+        </GameButton>
+        <GameButton href="/character" color="gold" size="lg">
+          MAKE YOUR CAT
+        </GameButton>
 
-        <div className="nes-container is-dark with-title mt-4">
-          <p className="title text-[12px]">TOP 10 CATS</p>
+        <Panel title="TOP CATS OF LONDON" className="mt-4">
           <Leaderboard />
-        </div>
+        </Panel>
 
-        <div className="nes-container is-dark with-title">
-          <p className="title text-[12px]">BRING A FRIEND</p>
+        <Panel title="BRING A FRIEND" tone="blue" className="mt-2">
           <ShareQR />
-        </div>
+        </Panel>
 
-        <p className="text-center text-[8px] text-white/40 pb-4">
-          Mind the gap. Please do not throw your phone.
+        <p className="text-center text-[8px] leading-4 text-white/40 pb-4">
+          MIND THE GAP. PLEASE DO NOT THROW YOUR PHONE.
+          <br />
+          INSERT CAT TO CONTINUE
         </p>
       </section>
     </main>
