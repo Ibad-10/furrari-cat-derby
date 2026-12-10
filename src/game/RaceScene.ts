@@ -95,6 +95,7 @@ export class RaceScene extends Phaser.Scene {
   lastPos = 0;
   ending = false;
   nickname = "You";
+  light!: { red: Phaser.GameObjects.Arc; green: Phaser.GameObjects.Arc; label: Phaser.GameObjects.Text; box: Phaser.GameObjects.Container };
 
   constructor() {
     super("race");
@@ -139,9 +140,9 @@ export class RaceScene extends Phaser.Scene {
       this.add.triangle(s * 14, -66, 0, 14, 7, 0, 14, 14, body).setStrokeStyle(3, 0x1a1a2e).setOrigin(0.5, 1)
     );
     ears.forEach((e) => b.add(e));
-    if (this.textures.exists(`head_${cat.id}`)) {
-      const img = this.add.image(0, -50, `head_${cat.id}`);
-      img.setScale(46 / Math.max(img.width, img.height));
+    const round = this.roundHead(cat.id);
+    if (round) {
+      const img = this.add.image(0, -50, round).setDisplaySize(46, 46);
       b.add(this.add.circle(0, -50, 25, 0x1a1a2e));
       b.add(img);
     } else {
@@ -373,6 +374,7 @@ export class RaceScene extends Phaser.Scene {
 
     this.tint = this.add.rectangle(0, 0, W, H, 0xff0000, 0).setOrigin(0).setScrollFactor(0).setDepth(65);
     this.makeGuard();
+    this.makeLight();
 
     const hud = (x: number, y: number, s: string, size = 14, color = "#ffffff") =>
       this.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, stroke: "#1a1a2e", strokeThickness: 5 }).setScrollFactor(0).setDepth(100);
@@ -467,6 +469,7 @@ export class RaceScene extends Phaser.Scene {
       this.combo = 0;
       this.comboTier = -1;
       this.bonk(0);
+      this.eliminated(0);
       this.popText(this.comboText, ROASTS[Math.floor(Math.random() * ROASTS.length)], "#ff4d4d");
       this.cameras.main.shake(300, 0.02);
       this.cameras.main.flash(120, 255, 60, 60);
@@ -537,7 +540,10 @@ export class RaceScene extends Phaser.Scene {
     const caughtBefore = r.racers.map((b) => b.caughtAt);
     if (!this.ending) stepRace(r, now, dt);
     r.racers.forEach((b, i) => {
-      if (i > 0 && b.caughtAt !== caughtBefore[i]) this.bonk(i);
+      if (i > 0 && b.caughtAt !== caughtBefore[i]) {
+        this.bonk(i);
+        this.eliminated(i);
+      }
     });
     if (r.phase !== this.lastPhase) this.onPhase(r.phase);
     this.lastPhase = r.phase;
@@ -618,6 +624,7 @@ export class RaceScene extends Phaser.Scene {
       this.sfx(this.race.step === 0 ? "go" : "round");
       this.sfx("shake", 650);
       if (this.race.step > 0) this.turnGuard(false);
+      this.setLight(true);
       this.rain.stop();
     } else if (p === "look") {
       this.popText(this.big, "FREEZE!", "#ff3b3b");
@@ -626,11 +633,85 @@ export class RaceScene extends Phaser.Scene {
       jingle([784, 523, 330]);
       this.sfx("look");
       this.turnGuard(true);
+      this.setLight(false);
       this.cameras.main.shake(200, 0.01);
       this.combo = 0;
       this.comboTier = -1;
       if (Math.random() < 0.6) this.rain.start();
     }
+  }
+
+  roundHead(id: string) {
+    const key = `headc_${id}`;
+    if (this.textures.exists(key)) return key;
+    if (!this.textures.exists(`head_${id}`)) return null;
+    const src = this.textures.get(`head_${id}`).getSourceImage() as HTMLImageElement;
+    const size = 128;
+    const tex = this.textures.createCanvas(key, size, size);
+    if (!tex) return null;
+    const ctx = tex.getContext();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
+    ctx.save();
+    ctx.clip();
+    const m = Math.min(src.width, src.height);
+    ctx.drawImage(src, (src.width - m) / 2, (src.height - m) / 2, m, m, 0, 0, size, size);
+    ctx.restore();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = "#1a1a2e";
+    ctx.stroke();
+    tex.refresh();
+    return key;
+  }
+
+  makeLight() {
+    const box = this.add.container(W - 44, 150).setScrollFactor(0).setDepth(98);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-30, -54, 64, 124, 18);
+    g.fillStyle(0x1a1a2e).fillRoundedRect(-32, -58, 64, 124, 18);
+    g.lineStyle(4, 0xffe14d).strokeRoundedRect(-32, -58, 64, 124, 18);
+    g.fillStyle(0x1a1a2e).fillRect(-4, 66, 8, 14);
+    const red = this.add.circle(0, -26, 22, 0xff3b3b).setStrokeStyle(4, 0x000000).setAlpha(0.25);
+    const green = this.add.circle(0, 30, 22, 0x4cd964).setStrokeStyle(4, 0x000000).setAlpha(0.25);
+    const label = this.add
+      .text(0, 96, "READY", { fontFamily: FONT, fontSize: "14px", color: "#ffe14d", stroke: "#1a1a2e", strokeThickness: 5 })
+      .setOrigin(0.5);
+    box.add([g, red, green, label]);
+    this.light = { red, green, label, box };
+  }
+
+  setLight(go: boolean) {
+    const { red, green, label, box } = this.light;
+    red.setAlpha(go ? 0.25 : 1).setScale(go ? 1 : 1.12);
+    green.setAlpha(go ? 1 : 0.25).setScale(go ? 1.12 : 1);
+    label.setText(go ? "SHAKE!" : "STOP!").setColor(go ? "#4cd964" : "#ff3b3b");
+    this.tweens.killTweensOf([red, green]);
+    this.tweens.add({ targets: go ? green : red, alpha: 0.65, yoyo: true, repeat: -1, duration: go ? 260 : 180 });
+    this.tweens.add({ targets: box, scale: { from: 1.25, to: 1 }, duration: 300, ease: "Back.Out" });
+    this.tint.fillColor = go ? 0x2bff6a : 0xff0000;
+    this.tint.fillAlpha = go ? 0.16 : this.tint.fillAlpha;
+    if (go) this.tweens.add({ targets: this.tint, fillAlpha: 0.04, duration: 600 });
+  }
+
+  eliminated(i: number) {
+    const rig = this.rigs[i];
+    const { x, y } = rig.c;
+    const splat = this.add.graphics().setDepth(74);
+    splat.fillStyle(0xd7261e, 0.85);
+    for (let k = 0; k < 9; k++) splat.fillCircle(x + Phaser.Math.Between(-30, 30), y + Phaser.Math.Between(-60, 4), Phaser.Math.Between(6, 16));
+    splat.fillCircle(x, y - 26, 24);
+    const t = this.add
+      .text(x, y - 130, "ELIMINATED...", { fontFamily: FONT, fontSize: i === 0 ? "24px" : "15px", color: "#ff3b3b", stroke: "#000", strokeThickness: 5, align: "center" })
+      .setOrigin(0.5)
+      .setDepth(112)
+      .setScale(0.3);
+    this.tweens.add({ targets: t, scale: 1, duration: 260, ease: "Back.Out" });
+    this.time.delayedCall(650, () => t.setText("ELIMINATED...\njk -2s").setColor("#ffe14d"));
+    this.tweens.add({ targets: [t, splat], alpha: 0, delay: 1700, duration: 400, onComplete: () => { t.destroy(); splat.destroy(); } });
+    const b = this.race.racers[i];
+    if (i === 0) this.bump(-1.2);
+    else b.dist = Math.max(0, b.dist - 1.2);
+    this.tweens.add({ targets: rig.body, x: Phaser.Math.Between(-24, 24), angle: Phaser.Math.Between(-35, 35), duration: 160, yoyo: true, ease: "Quad.Out", onComplete: () => rig.body.setAngle(0).setX(0) });
   }
 
   end() {

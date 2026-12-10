@@ -104,3 +104,18 @@ Libraries: Next.js, React, Howler, NES.css and react-qr-code are MIT. canvas-con
 Nyan Cat, Grumpy Cat, Pop Cat, Maxwell and Huh cat are internet memes that belong to their creators. They appear here as a fan tribute in a non-commercial hackathon project.
 
 Built with Supabase, Mistral and ElevenLabs.
+
+## Credits: real cat photos
+
+The photos in `public/cats/photo-*.jpg` come from Wikimedia Commons and were cropped to 256x256 squares by `scripts/fetch-cat-photos.mjs`.
+
+| Racer | Title | Author | Licence | Source |
+|---|---|---|---|---|
+| grumpy | Grumpy Cat (14556024763) (cropped).jpg | Gage Skidmore from Peoria, AZ, United States of America | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Grumpy_Cat_(14556024763)_(cropped).jpg |
+| pop | Kitten Meowing (8572400024).jpg | Jennifer C. | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Kitten_Meowing_(8572400024).jpg |
+| maxwell | Split face tortoiseshell cat.jpg | Hammersfan | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Split_face_tortoiseshell_cat.jpg |
+| huh | "Hidden Cat Surprised" (26346585262).jpg | Lihoman... | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:%22Hidden_Cat_Surprised%22_(26346585262).jpg |
+| nyan | Brown tabby cat portrait close up 02.jpg | Catzyofficial | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Brown_tabby_cat_portrait_close_up_02.jpg |
+| keyboard | Cat lying on keyboard.jpg | Breawycker | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Cat_lying_on_keyboard.jpg |
+| smudge | Close up of a black and white cat's face.jpg | Smirkybec | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Close_up_of_a_black_and_white_cat%27s_face.jpg |
+| bongo | Ginger, close up (3332843208).jpg | Gage Skidmore from Peoria, AZ, United States of America | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Ginger,_close_up_(3332843208).jpg |
