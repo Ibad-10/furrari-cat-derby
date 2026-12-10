@@ -25,7 +25,7 @@ export default function Home() {
       <div className="relative z-10 h-44 mt-2 home-art">
         <div className="skyline-far" aria-hidden />
         <LondonSkyline className="absolute inset-0 h-full" />
-        <CatParade cats={CATS} size={42} className="absolute bottom-2 left-0" />
+        <CatParade cats={CATS} size={42} className="absolute bottom-0 left-0 home-parade" />
       </div>
       <div className="road relative z-10 home-road" aria-hidden />
 
@@ -52,15 +52,15 @@ export default function Home() {
       </section>
 
       <section className="relative z-10 px-4 pb-6 hidden md:flex flex-col gap-5 bg-[#0b0d2a] home-panels">
-        <Panel title="TOP CATS OF LONDON" className="mt-4">
+        <Panel title="TOP CATS OF LONDON" className="mt-4 home-board">
           <Leaderboard />
         </Panel>
 
-        <Panel title="BRING A FRIEND" tone="blue" className="mt-2">
+        <Panel title="BRING A FRIEND" tone="blue" className="mt-2 home-qr">
           <ShareQR />
         </Panel>
 
-        <p className="text-center text-[8px] leading-4 text-white/40 pb-4">
+        <p className="text-center text-[8px] leading-4 text-white/40 pb-4 home-foot">
           MIND THE GAP. PLEASE DO NOT THROW YOUR PHONE.
           <br />
           INSERT CAT TO CONTINUE
