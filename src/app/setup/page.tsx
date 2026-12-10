@@ -73,7 +73,7 @@ export default function SetupPage() {
         <p className="text-[9px] leading-4 text-center text-white/80 min-h-8">{selected.bio}</p>
       </Panel>
 
-      <div className="relative z-10 grid grid-cols-3 gap-x-3 gap-y-5">
+      <div className="relative z-10 grid grid-cols-3 setup-grid gap-x-3 gap-y-5">
         {CATS.map((c, i) => {
           const on = c.id === catId;
           return (

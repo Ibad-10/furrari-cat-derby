@@ -6,12 +6,13 @@ import { Leaderboard, ShareQR } from "@/components/HomeWidgets";
 import { Panel } from "@/components/ui";
 
 const FRAMED = ["/setup", "/race", "/room"];
+const WIDE = ["/setup", "/room"];
 
 export default function Cabinet({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/";
   if (!FRAMED.some((p) => path === p || path.startsWith(`${p}/`))) return <>{children}</>;
   return (
-    <div className="cab">
+    <div className={`cab${WIDE.some((p) => path === p) ? " cab-wide" : ""}`}>
       <aside className="cab-side" aria-label="Leaderboard preview">
         <Panel title="TOP CATS">
           <div className="cab-scroll">

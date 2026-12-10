@@ -54,12 +54,12 @@ export default function PhaserGame() {
   }
 
   return (
-    <div className="fixed inset-0 bg-[#0d0e26] touch-none select-none">
+    <div className="arcade-game fixed inset-0 bg-[#0d0e26] touch-none select-none">
       <div ref={host} className="h-full w-full" />
       {needsPermission && (
         <button
           onClick={enable}
-          className="absolute inset-x-6 top-1/2 -translate-y-1/2 rounded border-4 border-black bg-yellow-300 px-4 py-6 text-lg font-bold text-black shadow-[6px_6px_0_#000] animate-pulse"
+          className="absolute inset-x-6 mx-auto max-w-sm top-1/2 -translate-y-1/2 rounded border-4 border-black bg-yellow-300 px-4 py-6 text-lg font-bold text-black shadow-[6px_6px_0_#000] animate-pulse"
         >
           TAP TO ENABLE SHAKE
         </button>

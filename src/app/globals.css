@@ -753,6 +753,13 @@ html,
 body {
   overflow-x: hidden;
 }
+@media (max-width: 767px) {
+  html,
+  body {
+    /* Clip the artwork without trapping the racer's sticky start button. */
+    overflow-x: clip;
+  }
+}
 img,
 svg,
 canvas,
@@ -1045,4 +1052,62 @@ h1,
 }
 .meme-face.is-bobbing {
   animation: faceBob 0.6s ease-in-out infinite;
+}
+
+/* ---------- Laptop: wide cabinet (setup/room) + arcade side panels ---------- */
+@media (min-width: 1024px) {
+  .cab-wide .cab-screen {
+    width: min(calc(820px * var(--cab-zoom)), calc(100vw - 600px));
+  }
+  .cab-wide .setup-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .arcade {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) auto minmax(220px, 1fr);
+    align-items: center;
+    gap: clamp(16px, 2.5vw, 40px);
+    height: 100dvh;
+    padding: 16px clamp(16px, 3vw, 48px);
+    background: radial-gradient(ellipse at 50% 0%, #1b1f5c 0%, var(--night, #0b0d2a) 70%);
+    overflow: hidden;
+  }
+  .arcade-stage {
+    position: relative;
+    height: calc(100dvh - 32px);
+    aspect-ratio: 390 / 720;
+    max-width: 46vw;
+    border: 4px solid #000;
+    outline: 4px solid #ffd200;
+    box-shadow: 0 0 0 8px #000, 0 24px 60px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+  }
+  .arcade-stage .arcade-game {
+    position: absolute;
+  }
+  .arcade-side {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 300px;
+    width: 100%;
+    justify-self: center;
+  }
+  .arcade-side .flex.items-center.gap-4 {
+    flex-direction: column;
+    text-align: center;
+  }
+  .arcade-board {
+    max-height: 40dvh;
+    overflow-y: auto;
+  }
+  .arcade-board > *:nth-child(n + 6),
+  .arcade-board li:nth-child(n + 6) {
+    display: none;
+  }
+}
+@media (max-width: 1023px) {
+  .arcade-side {
+    display: none;
+  }
 }
