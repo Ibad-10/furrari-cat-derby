@@ -3,6 +3,7 @@
 import { getCommentator } from "./commentator";
 import { isMuted } from "./sound";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase";
+import { pickJoke, type JokeEvent } from "./jokes";
 
 export type RoastEvent = "start" | "last" | "lead" | "caught" | "idle" | "look" | "win" | "lose" | "mid";
 
@@ -20,73 +21,23 @@ export type RoastContext = {
 
 export type Roast = { text: string; audioUrl?: string; source: "local" | "remote" };
 
-const LINES: Record<RoastEvent | "any", string[]> = {
-  any: [
-    "{cat} is moving slower than the Northern line on a Sunday.",
-    "{cat} updates slower than Windows.",
-    "That pace has the energy of a Southern Rail strike day.",
-    "{name}, my nan on a Boris bike is overtaking you.",
-    "This is the most effort anyone has made in London since the Elizabeth line opened.",
-    "{cat} is buffering like a TfL app at Bank station.",
-    "Running like it's mind the gap, but the gap is the whole race.",
-    "That cat has the urgency of a Pret queue at 4pm.",
-    "{name} shakes like they're waiting for a 'replies all' to load.",
-    "Faster than a London rent increase? Not even close.",
-    "{cat} is running on Internet Explorer.",
-    "Somebody check if {cat} needs a firmware update.",
-    "This race has more lag than a Teams call on hotel wifi.",
-    "{cat} is sprinting like it's last orders at the pub.",
-    "Speed of a Jira ticket marked 'low priority'.",
-  ],
-  start: [
-    "And they're off! Like a Victoria line train with a working signal!",
-    "Go go go! Shake like your Oyster card just got declined!",
-  ],
-  last: [
-    "Dead last. {cat} is taking the scenic route via Croydon.",
-    "{name} is so far back they're technically in Zone 6.",
-    "Last place. Even the Northern Line Cat is laughing.",
-    "{cat} is slower than a hotfix that needs three approvals.",
-  ],
-  lead: [
-    "{cat} takes the lead! Faster than surge pricing on New Year's Eve!",
-    "{name} is in first! Ship it to production!",
-    "Look at {cat} go! Faster than a London pigeon spotting chips.",
-  ],
-  caught: [
-    "Caught moving! {cat} got flagged by a ticket inspector.",
-    "Freeze means freeze, {name}! This isn't a fire drill.",
-  ],
-  idle: [
-    "{name}, are you shaking or just thinking about it?",
-    "Hello? {cat} went on a tea break.",
-  ],
-  look: ["Freeze! Act natural, like a commuter avoiding eye contact."],
-  mid: ["Stuck in the middle, like the Circle line. Going nowhere, eventually."],
-  win: [
-    "{name} wins! Somebody alert the BBC!",
-    "{cat} is champion of London. Rent is still due, though.",
-  ],
-  lose: [
-    "{cat} finished like a cancelled Southeastern train. Maybe next time.",
-    "Better luck next time. Have you tried turning your cat off and on again?",
-  ],
+const JOKE_EVENT: Record<RoastEvent, JokeEvent> = {
+  start: "start",
+  last: "last_place",
+  lead: "leading",
+  caught: "look_caught",
+  look: "look_caught",
+  idle: "idle",
+  mid: "shake_slow",
+  win: "finish_win",
+  lose: "finish_lose",
 };
 
 let remoteDisabled = false;
-const recent: string[] = [];
-
-function fill(t: string, c: RoastContext) {
-  return t.replaceAll("{cat}", c.catName).replaceAll("{name}", c.nickname || "Mystery racer");
-}
 
 export function localRoast(c: RoastContext): Roast {
-  const pool = [...LINES[c.event], ...(Math.random() < 0.4 ? LINES.any : [])].filter((l) => !recent.includes(l));
-  const options = pool.length ? pool : LINES.any;
-  const line = options[Math.floor(Math.random() * options.length)];
-  recent.push(line);
-  if (recent.length > 8) recent.shift();
-  return { text: fill(line, c), source: "local" };
+  const text = pickJoke(JOKE_EVENT[c.event], { name: c.nickname || "Mystery racer", leader: c.leader, last: c.last, round: c.round });
+  return { text, source: "local" };
 }
 
 export async function getRoast(c: RoastContext): Promise<Roast> {

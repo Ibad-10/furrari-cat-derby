@@ -2,6 +2,7 @@
 
 import { isMuted, setDucked, stopAllSound } from "./sound";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase";
+import { pickJoke, type JokeEvent } from "./jokes";
 
 export type CommentatorEvent =
   | "shake_slow"
@@ -25,86 +26,30 @@ export type CommentatorContext = {
 
 export type Caption = { text: string; event: CommentatorEvent; source: "ai" | "local"; id: number };
 
-export const COMMENTATOR_LINES: Record<CommentatorEvent, string[]> = {
-  shake_slow: [
-    "Faster, {name}! Your cat's seen more action in a Pret queue.",
-    "That's a limp wrist, mate. Stiffen up!",
-    "Is that all you've got? Even the Northern line goes harder.",
-    "Shake it like you mean it, {name}!",
-    "Put your back into it! That's Zone 6 energy.",
-    "{name}, are you shaking it or just holding it?",
-    "Come on, {name}, it won't finish itself!",
-    "I've seen firmer handshakes at a networking event.",
-    "Bit of a slow starter, are we? No judgement. Some judgement.",
-    "My nan shakes a cocktail harder than that, and she's teetotal.",
-  ],
-  shake_fast: [
-    "Ooh, someone's done this before.",
-    "Vigorous! Calm down, {name}, it's a family event.",
-    "Steady on, {name}! You'll do yourself a mischief.",
-    "Blimey! That wrist has had some practice.",
-    "Easy, tiger! Pace yourself or you'll peak too early.",
-    "Good grief, {name}, save some for the second round!",
-    "That is a very experienced grip. No further questions.",
-    "Oi oi! {name}'s going at it like the last Tube home.",
-    "Mind out, {name}, there are children present. Probably.",
-    "What a technique! Firm, fast, and frankly a bit alarming.",
-  ],
-  leading: [
-    "{name}'s out in front and loving every inch of it.",
-    "{name} is on top! Try not to look so smug about it.",
-    "First place, {name}! Don't finish too early now.",
-    "{name} leads! Fast hands, faster cat.",
-    "Look at {name}, coming first. Typical.",
-    "{name} is out front like a hire bike on the pavement.",
-    "{name}'s in the lead. All in the wrist, apparently.",
-  ],
-  last: [
-    "{name} is bringing up the rear. Again.",
-    "Dead last, {name}. It's not the size of the cat, it's how you shake it.",
-    "{name}'s at the back. Performance issues happen to everyone.",
-    "Last place, {name}! Even the rail replacement bus is ahead.",
-    "{name}'s so far behind they're in Zone 6.",
-    "{name}, you're coming last. Nobody enjoys hearing that.",
-    "At the back, {name}. Have you tried using both hands?",
-  ],
-  overtake: [
-    "{name} slips past from behind! Cheeky.",
-    "Ooh, {name}'s squeezed through a tight gap there!",
-    "{name} takes them on the inside. Smooth.",
-    "What a move! {name} went straight up the middle.",
-    "{name} overtakes! Somebody's found their rhythm.",
-    "Here comes {name}, pushing through like it's Oxford Circus at six.",
-  ],
-  round_start: [
-    "Phones out, wrists ready. Shake it like you mean it!",
-    "Right, grab it firmly and give it everything!",
-    "And they're off! Loosen up those wrists, London!",
-    "Round {round}! Firm grip, no slacking, {name}.",
-    "Here we go! Give it a good hard shake, {name}!",
-  ],
-  look: [
-    "Freeze! Hands where I can see them, {name}.",
-    "Stop! Hold it right there. Nobody jiggle.",
-    "And stop! Catch your breath, {name}, you look flushed.",
-    "Freeze! Stiff as a guardsman, please.",
-    "Stop shaking! Yes, {name}, even you.",
-  ],
-  finish_win: [
-    "{name} wins! Finished first and proud of it, for once.",
-    "{name} takes it! That wrist deserves a rest and a cuppa.",
-    "Champion! {name} shook it harder than anyone in London.",
-    "{name} wins! All that practice finally paid off.",
-    "Victory for {name}! Somebody get that wrist an ice pack.",
-  ],
-  finish_lose: [
-    "It's over, {name}. It happens to everyone. Apparently.",
-    "Unlucky, {name}. Lots of enthusiasm, very little stamina.",
-    "Not your day, {name}. Lovely effort, shame about the wrist.",
-    "Beaten, {name}! Back to the Pret queue with you.",
-    "{name} loses! More delays than the Northern line, and less to show for it.",
-  ],
+const JOKE_EVENT: Record<CommentatorEvent, JokeEvent> = {
+  shake_slow: "shake_slow",
+  shake_fast: "shake_fast",
+  leading: "leading",
+  last: "last_place",
+  overtake: "overtake",
+  round_start: "round",
+  look: "look_caught",
+  finish_win: "finish_win",
+  finish_lose: "finish_lose",
 };
+
+function words(t: string): string[] {
+  return t.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+}
+
+function similar(a: string, b: string): boolean {
+  const wa = new Set(words(a));
+  const wb = new Set(words(b));
+  if (!wa.size || !wb.size) return a === b;
+  let common = 0;
+  wa.forEach((w) => wb.has(w) && common++);
+  return common / Math.min(wa.size, wb.size) >= 0.75;
+}
 
 const MIN_GAP_MS = 2500;
 const REMOTE_TIMEOUT_MS = 2500;
@@ -282,17 +227,30 @@ export class Commentator {
   }
 
   private local(event: CommentatorEvent, ctx: CommentatorContext): Clip {
-    const all = COMMENTATOR_LINES[event];
-    const fresh = all.filter((l) => !this.recent.includes(l));
-    const pool = fresh.length ? fresh : all;
-    const line = pool[Math.floor(Math.random() * pool.length)];
-    this.recent.push(line);
-    if (this.recent.length > 12) this.recent.shift();
-    const text = line.replaceAll("{name}", ctx.you || "mate").replaceAll("{round}", String(ctx.round ?? 1));
+    const joke = event === "round_start" && (ctx.round ?? 1) <= 1 ? "start" : JOKE_EVENT[event];
+    const jctx = { name: ctx.you, leader: ctx.leader, last: ctx.last, round: ctx.round };
+    let text = pickJoke(joke, jctx);
+    for (let i = 0; i < 4 && this.isRepeat(text); i++) text = pickJoke(joke, jctx);
     return { text, event, source: "local", at: Date.now() };
   }
 
+  private isRepeat(text: string): boolean {
+    return this.recent.some((r) => similar(r, text));
+  }
+
+  private remember(text: string) {
+    this.recent.push(text);
+    while (this.recent.length > 15) this.recent.shift();
+  }
+
   private async resolve(event: CommentatorEvent, ctx: CommentatorContext): Promise<Clip> {
+    const clip = await this.resolveRaw(event, ctx);
+    if (clip.source !== "ai" || !this.isRepeat(clip.text)) return clip;
+    this.drop(clip);
+    return this.local(event, ctx);
+  }
+
+  private async resolveRaw(event: CommentatorEvent, ctx: CommentatorContext): Promise<Clip> {
     const ready = this.take(event);
     if (ready) return ready;
     if (!this.remoteOk()) return this.local(event, ctx);
@@ -371,6 +329,7 @@ export class Commentator {
     this.halt();
     clearTimeout(this.safety);
     this.safety = setTimeout(done, 15000);
+    this.remember(clip.text);
     this.show({ text: clip.text, event: clip.event, source: clip.source, id: ++this.captionId });
     if (isMuted()) return void (this.safety = setTimeout(done, Math.max(1500, clip.text.length * 60)));
     setDucked(true);
