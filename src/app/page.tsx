@@ -7,28 +7,28 @@ import { CATS } from "@/lib/cats";
 
 export default function Home() {
   return (
-    <main className="night-sky relative flex flex-col flex-1 w-full max-w-md mx-auto overflow-x-hidden">
+    <main className="night-sky relative flex flex-col flex-1 w-full max-w-md mx-auto overflow-x-hidden home">
       <Stars />
-      <section className="relative z-10 px-4 pt-6 flex flex-col items-center gap-3 text-center">
+      <section className="relative z-10 px-4 pt-6 flex flex-col items-center gap-3 text-center home-hero">
         <OnlineCount />
         <PopIn>
-          <h1 className="text-[30px] mt-2">
+          <h1 className="home-title mt-2">
             <ShimmerTitle>FURRARI</ShimmerTitle>
             <br />
-            <span className="pixel-title text-[20px] text-white">CAT DERBY</span>
+            <span className="pixel-title home-sub text-white">CAT DERBY</span>
           </h1>
         </PopIn>
-        <p className="text-[9px] leading-5 text-[#ffd200] blink">SHAKE YOUR PHONE. RACE ACROSS LONDON.</p>
+        <p className="text-[9px] leading-5 text-[#ffd200] blink home-tag">SHAKE YOUR PHONE. RACE ACROSS LONDON.</p>
       </section>
 
-      <div className="relative z-10 h-44 mt-2">
+      <div className="relative z-10 h-44 mt-2 home-art">
         <div className="skyline-far" aria-hidden />
         <LondonSkyline className="absolute inset-0 h-full" />
         <CatParade cats={CATS} size={42} className="absolute bottom-2 left-0" />
       </div>
-      <div className="road relative z-10" aria-hidden />
+      <div className="road relative z-10 home-road" aria-hidden />
 
-      <section className="relative z-10 px-4 pt-7 pb-6 flex flex-col gap-5 bg-[#0b0d2a]">
+      <section className="relative z-10 px-4 pt-7 pb-6 flex flex-col gap-5 bg-[#0b0d2a] home-cta">
         <GameButton href="/setup" color="red" size="lg" wiggle>
           ▶ PLAY SOLO
         </GameButton>
@@ -38,7 +38,9 @@ export default function Home() {
         <GameButton href="/character" color="gold" size="lg">
           MAKE YOUR CAT
         </GameButton>
+      </section>
 
+      <section className="relative z-10 px-4 pb-6 flex flex-col gap-5 bg-[#0b0d2a] home-panels">
         <Panel title="TOP CATS OF LONDON" className="mt-4">
           <Leaderboard />
         </Panel>
