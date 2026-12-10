@@ -339,7 +339,7 @@ export class RaceScene extends Phaser.Scene {
       const s = this.cats[i];
       const x = Phaser.Math.Clamp(PLAYER_X + (b.dist - this.camDist) * PX_PER_UNIT, 24, W - 24);
       s.x = Phaser.Math.Linear(s.x, x, 0.3);
-      this.labels[i].x = s.x;
+      this.labels[i].x = Phaser.Math.Clamp(s.x, this.labels[i].width / 2 + 4, W - this.labels[i].width / 2 - 4);
       const moving = now - b.lastMove < 250 && r.phase === "shake";
       if (moving && s.anims.isPaused) s.anims.resume();
       if (!moving && !s.anims.isPaused) s.anims.pause();

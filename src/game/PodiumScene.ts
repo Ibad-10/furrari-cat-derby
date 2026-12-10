@@ -46,7 +46,7 @@ export class PodiumScene extends Phaser.Scene {
       t(sl.x, base - sl.h - 70, p.name, 9, p.isPlayer ? "#ffe14d" : "#ffffff");
     });
     const fourth = s.podium[3];
-    if (fourth) t(W / 2, base + 22, `4th: ${fourth.name}${fourth.isPlayer ? " (you)" : ""}`, 9, "#ff9b9b");
+    if (fourth) t(W / 2, base + 22, `4th: ${fourth.name}`, 9, "#ff9b9b");
 
     const secs = (s.timeMs / 1000).toFixed(1);
     t(
