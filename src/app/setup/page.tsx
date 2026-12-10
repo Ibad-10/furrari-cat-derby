@@ -60,12 +60,12 @@ export default function SetupPage() {
         <Link href="/" className="text-[10px] text-white/70">
           &lt; HOME
         </Link>
-        <Badge bg="#dc241f" fg="#fff">PIT STOP</Badge>
+        <span className="hidden md:inline"><Badge bg="#dc241f" fg="#fff">PIT STOP</Badge></span>
       </div>
 
       <h1 className="pixel-title relative z-10 text-[18px] text-center">SELECT YOUR RACER</h1>
 
-      <Panel title="PLAYER 1" tone="red" className="relative z-10 flex flex-col items-center gap-3">
+      <Panel title="PLAYER 1" tone="red" className="relative z-10 hidden md:flex flex-col items-center gap-3">
         <div className="pt-5 pb-1">
           <AnimatedCat key={selected.id} cat={selected} photoUrl={photoUrl} size={110} mode="run" />
         </div>
@@ -73,7 +73,7 @@ export default function SetupPage() {
         <p className="text-[9px] leading-4 text-center text-white/80 min-h-8">{selected.bio}</p>
       </Panel>
 
-      <div className="relative z-10 grid grid-cols-3 setup-grid gap-x-3 gap-y-5">
+      <div className="relative z-10 max-md:order-2 grid grid-cols-3 setup-grid gap-x-3 gap-y-5">
         {CATS.map((c, i) => {
           const on = c.id === catId;
           return (
@@ -92,7 +92,7 @@ export default function SetupPage() {
         </Link>
       </div>
 
-      <Panel title="NICKNAME" tone="blue" className="relative z-10">
+      <Panel title="NICKNAME" tone="blue" className="relative z-10 max-md:order-1">
         <input
           id="nick"
           aria-label="Your nickname"
@@ -105,7 +105,7 @@ export default function SetupPage() {
         />
       </Panel>
 
-      <Panel title="YOUR ACTUAL CAT (OPTIONAL)" className="relative z-10">
+      <Panel title="YOUR ACTUAL CAT (OPTIONAL)" className="relative z-10 hidden md:block">
         <p className="text-[9px] leading-4 text-white/70 mb-4">Upload a photo and it becomes your racer&apos;s head.</p>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
         <div className="flex gap-3">
@@ -125,9 +125,9 @@ export default function SetupPage() {
         {note && <p className="text-[8px] mt-3 text-[#b6ff3b]">{note}</p>}
       </Panel>
 
-      <div className="sticky bottom-4 z-20 pb-2">
-        <GameButton color="lime" size="lg" onClick={start} disabled={uploading} wiggle>
-          TO THE START LINE! ▶
+      <div className="sticky bottom-4 z-20 pb-2 max-md:order-3 max-md:mt-auto">
+        <GameButton color="lime" size="lg" onClick={start} disabled={uploading}>
+          START ▶
         </GameButton>
       </div>
     </main>

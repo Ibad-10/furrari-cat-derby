@@ -8,6 +8,7 @@ import PixelCat from "@/components/PixelCat";
 import { AnimatedCat, PopIn, ScreenShake } from "@/components/fx";
 import { Badge, GameButton, HudBar, Panel, ProgressLane } from "@/components/ui";
 import DeviceGuide from "@/components/DeviceGuide";
+import ShakeCheck from "@/components/ShakeCheck";
 import LondonSkyline, { Stars } from "@/components/LondonSkyline";
 import FinishScreen, { ordinal } from "@/components/FinishScreen";
 import { getCat } from "@/lib/cats";
@@ -79,6 +80,7 @@ export default function RacePage() {
   const [motion, setMotion] = useState<"unknown" | "on" | "off">("unknown");
   const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "offline">("idle");
   const [, force] = useState(0);
+  const [checking, setChecking] = useState(false);
   const stopShakeRef = useRef<(() => void) | null>(null);
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null);
 
@@ -333,7 +335,7 @@ export default function RacePage() {
           <DeviceGuide className="w-full" />
           <AnimatedCat cat={me.cat} photoUrl={me.photoUrl} size={110} mode="bounce" />
           <h1 className="pixel-title text-[18px] mt-2 relative">READY, {me.name.toUpperCase()}?</h1>
-          <Panel title="HOW TO PLAY" className="relative w-full text-left">
+          <Panel title="HOW TO PLAY" className="relative w-full text-left hidden md:block">
             <ul className="flex flex-col gap-3 text-[9px] leading-4">
               <li>
                 <Badge bg="#dc241f" fg="#fff">SHAKE!</Badge> shake your phone (or tap) to run.
@@ -345,7 +347,7 @@ export default function RacePage() {
             </ul>
           </Panel>
           <div className="relative w-full">
-            <GameButton color="gold" size="lg" onClick={enable} wiggle>
+            <GameButton color="gold" size="lg" onClick={() => setChecking(true)} wiggle>
               START ENGINES ▶
             </GameButton>
           </div>
@@ -355,9 +357,35 @@ export default function RacePage() {
         </div>
       )}
 
-      <HudBar round={round} rounds={ROUNDS} phase={phaseName} pos={pos} speed={speed} />
+      {checking && (
+        <ShakeCheck
+          onReady={() => {
+            setChecking(false);
+            void enable();
+          }}
+        />
+      )}
 
-      <div className="relative z-10 flex flex-col items-center justify-center px-3 pt-2 h-32">
+      <div className="hidden md:contents"><HudBar round={round} rounds={ROUNDS} phase={phaseName} pos={pos} speed={speed} /></div>
+
+      {(r.phase === "shake" || r.phase === "look" || r.phase === "countdown") && (
+        <div
+          className="md:hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-8 px-6 text-center pointer-events-none"
+          style={{ background: r.phase === "shake" ? "#12a84a" : r.phase === "look" ? "#d91e1e" : "#0b0d2a" }}
+        >
+          <p className="text-[12px] text-white/80">ROUND {round}/{ROUNDS}</p>
+          <span className="callout text-[64px] leading-none text-white">
+            {r.phase === "countdown" ? Math.max(1, Math.ceil(remaining / 1000)) : r.phase === "shake" ? "SHAKE!" : "STOP!"}
+          </span>
+          <PixelCat cat={me.cat} photoUrl={me.photoUrl} running={meMoving} size={96} />
+          {pos > 0 && (
+            <p className="text-[12px] text-white">
+              {ordinal(pos)} / {r.racers.length}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="relative z-10 hidden md:flex flex-col items-center justify-center px-3 pt-2 h-32">
         {r.phase === "countdown" ? (
           <PopIn key={Math.ceil(remaining / 1000)} from={2.6}>
             <span className="callout text-[72px] text-[#ffd200]">{Math.max(1, Math.ceil(remaining / 1000))}</span>
@@ -381,7 +409,7 @@ export default function RacePage() {
         {r.phase === "look" && <p className="text-[10px] mt-2 blink">FREEZE! DON&apos;T MOVE!</p>}
       </div>
 
-      <ScreenShake active={meMoving || slowmo} intensity={slowmo ? 4 : 2} className="relative z-10 mx-2">
+      <ScreenShake active={meMoving || slowmo} intensity={slowmo ? 4 : 2} className="relative z-10 mx-2 hidden md:block">
         <section className={`track has-line ${slowmo ? "slowmo" : ""}`}>
           <LondonSkyline className="h-16 opacity-90" bus={false} />
           <div className="relative">
@@ -424,8 +452,8 @@ export default function RacePage() {
         </section>
       </ScreenShake>
 
-      <div className="relative z-10 mt-auto px-3 pb-5 pt-3 flex flex-col gap-2">
-        <div className="flex justify-between text-[8px] text-white/80 px-1">
+      <div className="relative z-30 mt-auto px-3 pb-5 pt-3 flex flex-col gap-2">
+        <div className="hidden md:flex justify-between text-[8px] text-white/80 px-1">
           <span>{motion === "on" ? "SHAKE SENSOR: ON" : motion === "off" ? "NO SENSOR: TAP!" : ""}</span>
           <span>
             {r.totalShakes} SHAKES · TOP {r.topSpeed.toFixed(1)}/s
@@ -441,7 +469,7 @@ export default function RacePage() {
           }}
           onContextMenu={(e) => e.preventDefault()}
         >
-          {r.phase === "look" ? "DON'T TAP!" : "TAP TO RUN"}
+          {r.phase === "look" ? "FREEZE!" : "TAP TO RUN"}
         </button>
       </div>
     </main>
