@@ -105,7 +105,7 @@ export class RaceScene extends Phaser.Scene {
       if (!this.cache.audio.exists(`sfx_${k}`)) this.load.audio(`sfx_${k}`, `/sfx/${k}.mp3`);
     });
     CATS.forEach((c) => {
-      if (!this.textures.exists(`head_${c.id}`)) this.load.image(`head_${c.id}`, `/cats/${c.id}.png`);
+      if (!this.textures.exists(`head_${c.id}`)) this.load.image(`head_${c.id}`, c.img ?? `/cats/${c.id}.png`);
     });
     this.load.on("loaderror", () => {});
   }
