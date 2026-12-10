@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { getCommentator, type Caption } from "@/lib/commentator";
+
+const CSS = `
+@keyframes commentator-in {
+  0% { transform: translateY(-140%) scale(0.8); opacity: 0; }
+  60% { transform: translateY(6px) scale(1.04); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes commentator-wobble {
+  50% { transform: rotate(-8deg) translateY(-2px); }
+}
+.commentator-caption {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 60;
+  width: min(92vw, 460px);
+  margin-left: calc(min(92vw, 460px) / -2);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+  animation: commentator-in 0.35s steps(6) both;
+}
+.commentator-avatar {
+  flex: none;
+  padding: 6px 4px;
+  font-size: 18px;
+  line-height: 1;
+  white-space: nowrap;
+  background: #ffd200;
+  box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  animation: commentator-wobble 0.5s steps(2) infinite;
+}
+.commentator-bubble {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  padding: 8px 10px;
+  background: #fff;
+  color: #111;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: left;
+  box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, 4px 8px 0 rgba(0, 0, 0, 0.35);
+}
+.commentator-bubble::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 8px;
+  width: 4px;
+  height: 8px;
+  background: #fff;
+  box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000;
+}
+.commentator-live {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 4px;
+  background: #dc241f;
+  color: #fff;
+  font-size: 8px;
+}
+`;
+
+export default function CommentatorCaption() {
+  const [caption, setCaption] = useState<(Caption & { id: number }) | null>(null);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let id = 0;
+    const off = getCommentator().onCaption((c) => {
+      clearTimeout(timer);
+      setCaption({ ...c, id: ++id });
+      timer = setTimeout(() => setCaption(null), Math.max(3200, c.text.length * 75));
+    });
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <>
+      <style>{CSS}</style>
+      {caption && (
+        <div key={caption.id} className="commentator-caption" role="status" aria-live="polite">
+          <span className="commentator-avatar" aria-hidden>
+            🎙️😼
+          </span>
+          <p className="commentator-bubble">
+            {caption.source === "ai" && <span className="commentator-live">LIVE</span>}
+            {caption.text}
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
