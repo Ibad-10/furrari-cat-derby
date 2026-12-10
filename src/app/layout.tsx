@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Press_Start_2P } from "next/font/google";
-import "nes.css/css/nes.min.css";
 import "./globals.css";
 
 const pixel = Press_Start_2P({
