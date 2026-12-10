@@ -149,9 +149,6 @@ export class Commentator {
         this.el = new Audio(SILENCE);
         void this.el.play().catch(() => {});
       }
-      const s = window.speechSynthesis;
-      s?.getVoices();
-      s?.speak(new SpeechSynthesisUtterance(""));
     } catch {}
   }
 
@@ -254,7 +251,6 @@ export class Commentator {
         this.el.onerror = null;
         this.el.pause();
       }
-      window.speechSynthesis?.cancel();
     } catch {}
   }
 
@@ -394,6 +390,10 @@ export class Commentator {
       this.schedule();
       return;
     }
+    if (!clip.url) {
+      const v = pickVoice(clip.event);
+      if (v) clip = { ...clip, text: v.text, url: v.src };
+    }
     this.spoken.add(clip.text);
     this.speaking = true;
     if (LOW.has(clip.event)) this.lastHeckleAt = Date.now();
@@ -407,7 +407,7 @@ export class Commentator {
       if (fellBack || finished) return;
       fellBack = true;
       this.halt();
-      this.speak(clip.text, ticket, done);
+      this.safety = setTimeout(done, Math.max(1500, clip.text.length * 60));
     };
     if (!clip.url) return speakInstead();
     const url = clip.url;
@@ -424,27 +424,23 @@ export class Commentator {
       speakInstead();
     }
   }
+}
 
-  private speak(text: string, ticket: number, done: () => void) {
-    if (ticket !== this.ticket) return;
-    const s = window.speechSynthesis;
-    if (!s) return void setTimeout(done, 1500);
-    try {
-      s.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      const voices = s.getVoices();
-      const voice = voices.find((v) => v.lang === "en-GB") ?? voices.find((v) => v.lang.startsWith("en"));
-      if (voice) u.voice = voice;
-      u.lang = "en-GB";
-      u.rate = 1.15;
-      u.pitch = 1.1;
-      u.onend = done;
-      u.onerror = done;
-      s.speak(u);
-    } catch {
-      done();
-    }
-  }
+type VoiceLine = { text: string; src: string };
+let voiceBank: Record<string, VoiceLine[]> = {};
+const voiceBags: Record<string, VoiceLine[]> = {};
+if (typeof window !== "undefined")
+  void fetch("/voice/jokes.json")
+    .then((r) => r.json())
+    .then((j) => (voiceBank = j))
+    .catch(() => {});
+
+function pickVoice(event: string): VoiceLine | null {
+  const all = voiceBank[event];
+  if (!all?.length) return null;
+  let bag = voiceBags[event];
+  if (!bag?.length) bag = voiceBags[event] = [...all].sort(() => Math.random() - 0.5);
+  return bag.pop() ?? null;
 }
 
 let instance: Commentator | null = null;

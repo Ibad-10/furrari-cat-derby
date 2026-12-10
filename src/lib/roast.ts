@@ -105,16 +105,5 @@ export function playRoast(r: Roast) {
 }
 
 export function speak(text: string) {
-  const s = window.speechSynthesis;
-  if (!s) return;
-  try {
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const voice = s.getVoices().find((v) => v.lang === "en-GB") ?? s.getVoices().find((v) => v.lang.startsWith("en"));
-    if (voice) u.voice = voice;
-    u.lang = "en-GB";
-    u.rate = 1.15;
-    u.pitch = 1.1;
-    s.speak(u);
-  } catch {}
+  void text;
 }

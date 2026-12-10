@@ -1,0 +1,244 @@
+{
+ "start": [
+  {
+   "text": "Phones out! This is the only time Londoners make eye contact with strangers.",
+   "src": "/voice/start-3.mp3"
+  },
+  {
+   "text": "And they're off! Faster than a Londoner spotting a free seat on the Central line.",
+   "src": "/voice/start-0.mp3"
+  },
+  {
+   "text": "The race has started. Unlike the Northern line, which is still 'experiencing minor delays'.",
+   "src": "/voice/start-2.mp3"
+  },
+  {
+   "text": "Go! Shake like your Oyster card just bounced at the barrier and forty people are tutting.",
+   "src": "/voice/start-1.mp3"
+  },
+  {
+   "text": "They're off! Every cat here has the zoomies, and it's not even 3am.",
+   "src": "/voice/start-4.mp3"
+  }
+ ],
+ "shake_fast": [
+  {
+   "text": "this cat is shaking so hard their phone just asked for a union rep.",
+   "src": "/voice/shake_fast-0.mp3"
+  },
+  {
+   "text": "this cat's cat is spinning like Maxwell. Somebody cue the music.",
+   "src": "/voice/shake_fast-2.mp3"
+  },
+  {
+   "text": "Steady on, this cat! That's not a phone, it's a cocktail shaker with Wi-Fi.",
+   "src": "/voice/shake_fast-1.mp3"
+  },
+  {
+   "text": "this cat is going like the clappers. The clappers have filed a complaint.",
+   "src": "/voice/shake_fast-4.mp3"
+  },
+  {
+   "text": "Blimey, this cat! You've generated enough energy to power the Elizabeth line.",
+   "src": "/voice/shake_fast-3.mp3"
+  }
+ ],
+ "shake_slow": [
+  {
+   "text": "this cat, that's not shaking, that's gently rocking a baby to sleep.",
+   "src": "/voice/shake_slow-0.mp3"
+  },
+  {
+   "text": "this cat's cat has the urgency of a Northern line train at Kennington.",
+   "src": "/voice/shake_slow-1.mp3"
+  },
+  {
+   "text": "this cat is shaking like they're scared of waking the phone up.",
+   "src": "/voice/shake_slow-3.mp3"
+  },
+  {
+   "text": "Faster, this cat! Your cat's seen more action in a Pret queue.",
+   "src": "/voice/shake_slow-2.mp3"
+  },
+  {
+   "text": "If this cat went any slower, they'd be a TfL improvement project.",
+   "src": "/voice/shake_slow-4.mp3"
+  }
+ ],
+ "overtake": [
+  {
+   "text": "this cat slips past the cat in last like a commuter who's spotted a gap on the escalator.",
+   "src": "/voice/overtake-0.mp3"
+  },
+  {
+   "text": "Ooh, this cat squeezes through! Mind the gap, everyone else.",
+   "src": "/voice/overtake-1.mp3"
+  },
+  {
+   "text": "this cat overtakes! Smoother than a fresh flat white from Pret.",
+   "src": "/voice/overtake-2.mp3"
+  },
+  {
+   "text": "What a move by this cat! Cut the queue like they're not even British.",
+   "src": "/voice/overtake-4.mp3"
+  },
+  {
+   "text": "this cat just pushed past like it's Oxford Circus at five past six.",
+   "src": "/voice/overtake-3.mp3"
+  }
+ ],
+ "leading": [
+  {
+   "text": "the leader leads! Faster than rent goes up in Hackney.",
+   "src": "/voice/leading-1.mp3"
+  },
+  {
+   "text": "the leader is on top and enjoying every inch of it.",
+   "src": "/voice/leading-2.mp3"
+  },
+  {
+   "text": "the leader is out in front, looking smug as Grumpy Cat on a Monday. Wait, that's his normal face.",
+   "src": "/voice/leading-0.mp3"
+  },
+  {
+   "text": "the leader is first! Somebody get that cat a cheezburger. It can haz.",
+   "src": "/voice/leading-3.mp3"
+  },
+  {
+   "text": "the leader leads like the one person who actually walks on the left on the escalator.",
+   "src": "/voice/leading-4.mp3"
+  }
+ ],
+ "last_place": [
+  {
+   "text": "the cat in last is so far behind, they're technically in Zone 6.",
+   "src": "/voice/last_place-0.mp3"
+  },
+  {
+   "text": "the cat in last is dead last. Even the rail replacement bus is overtaking.",
+   "src": "/voice/last_place-1.mp3"
+  },
+  {
+   "text": "the cat in last's cat has stopped to knock something off a table.",
+   "src": "/voice/last_place-2.mp3"
+  },
+  {
+   "text": "the cat in last is at the back. It's not the size of the cat, it's how you shake it.",
+   "src": "/voice/last_place-3.mp3"
+  },
+  {
+   "text": "the cat in last is last. Their cat saw a cardboard box and made a lifestyle choice.",
+   "src": "/voice/last_place-4.mp3"
+  }
+ ],
+ "look_caught": [
+  {
+   "text": "Caught you, this cat! Moving like a cat who definitely didn't break that vase.",
+   "src": "/voice/look_caught-1.mp3"
+  },
+  {
+   "text": "Freeze! Hands where I can see them, this cat.",
+   "src": "/voice/look_caught-0.mp3"
+  },
+  {
+   "text": "Stop! this cat has been caught like a cat mid-knock with the mug still wobbling.",
+   "src": "/voice/look_caught-2.mp3"
+  },
+  {
+   "text": "Busted, this cat! That's the woman yelling at a cat, and the cat is you.",
+   "src": "/voice/look_caught-4.mp3"
+  },
+  {
+   "text": "Freeze! Stand still like a Londoner pretending not to see someone they know.",
+   "src": "/voice/look_caught-3.mp3"
+  }
+ ],
+ "round": [
+  {
+   "text": "Round two! Firm grip, loose wrists, zero shame.",
+   "src": "/voice/round-0.mp3"
+  },
+  {
+   "text": "Round two! The cats are refreshed, hydrated, and slightly judgemental.",
+   "src": "/voice/round-1.mp3"
+  },
+  {
+   "text": "Round two! Shake it like you're trying to get the last Pringle out.",
+   "src": "/voice/round-4.mp3"
+  },
+  {
+   "text": "Here comes round two! Like a Wetherspoons menu, the options haven't changed.",
+   "src": "/voice/round-2.mp3"
+  },
+  {
+   "text": "Round two! If you're tired, imagine how the Northern line feels.",
+   "src": "/voice/round-3.mp3"
+  }
+ ],
+ "finish_win": [
+  {
+   "text": "this cat wins! Somebody alert the BBC, and also their mum.",
+   "src": "/voice/finish_win-0.mp3"
+  },
+  {
+   "text": "Victory for this cat! That wrist deserves a rest and a proper cuppa.",
+   "src": "/voice/finish_win-2.mp3"
+  },
+  {
+   "text": "this cat is champion! The cat has officially been upgraded to a cheezburger.",
+   "src": "/voice/finish_win-1.mp3"
+  },
+  {
+   "text": "this cat takes the crown! Maxwell is spinning in celebration.",
+   "src": "/voice/finish_win-4.mp3"
+  },
+  {
+   "text": "this cat wins! Faster than the Elizabeth line, and it actually turned up.",
+   "src": "/voice/finish_win-3.mp3"
+  }
+ ],
+ "finish_lose": [
+  {
+   "text": "It's over, this cat. Lots of enthusiasm, very little stamina.",
+   "src": "/voice/finish_lose-0.mp3"
+  },
+  {
+   "text": "Beaten, this cat! Back to the Pret queue with you.",
+   "src": "/voice/finish_lose-4.mp3"
+  },
+  {
+   "text": "this cat loses! More delays than the Northern line, and less to show for it.",
+   "src": "/voice/finish_lose-2.mp3"
+  },
+  {
+   "text": "Not your day, this cat. Have you tried turning your cat off and on again?",
+   "src": "/voice/finish_lose-3.mp3"
+  },
+  {
+   "text": "Unlucky, this cat. Your cat's already back in its box, sulking.",
+   "src": "/voice/finish_lose-1.mp3"
+  }
+ ],
+ "idle": [
+  {
+   "text": "Hello? this cat, your cat has gone on a tea break.",
+   "src": "/voice/idle-0.mp3"
+  },
+  {
+   "text": "this cat, are you shaking or just thinking about it?",
+   "src": "/voice/idle-1.mp3"
+  },
+  {
+   "text": "this cat's cat is staring at a wall. Classic cat behaviour, honestly.",
+   "src": "/voice/idle-2.mp3"
+  },
+  {
+   "text": "Earth to this cat! Your cat is lying in a sunbeam. In London. Rare sight.",
+   "src": "/voice/idle-3.mp3"
+  },
+  {
+   "text": "this cat has gone quiet. Probably queueing for something.",
+   "src": "/voice/idle-4.mp3"
+  }
+ ]
+}

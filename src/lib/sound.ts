@@ -95,9 +95,6 @@ export function unlockAudio() {
   s.buffer = b;
   s.connect(c.destination);
   s.start(0);
-  try {
-    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
-  } catch {}
 }
 
 function tone(freq: number, dur: number, type: OscillatorType = "square", vol = 0.08, delay = 0, slideTo?: number) {

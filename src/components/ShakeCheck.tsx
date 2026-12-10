@@ -25,15 +25,6 @@ function speak() {
   const c = getCommentator();
   c.stop();
   c.holdFor(3500);
-  try {
-    const s = window.speechSynthesis;
-    if (!s) return;
-    s.cancel();
-    const u = new SpeechSynthesisUtterance(LINE);
-    u.rate = 1.05;
-    u.pitch = 1.1;
-    s.speak(u);
-  } catch {}
 }
 
 export default function ShakeCheck({ onReady }: { onReady: () => void }) {
@@ -76,7 +67,10 @@ export default function ShakeCheck({ onReady }: { onReady: () => void }) {
   useEffect(() => {
     if (mode !== "motion") return;
     let seen = false;
-    const mark = () => (seen = true);
+    const mark = (e: DeviceMotionEvent) => {
+      const a = e.acceleration ?? e.accelerationIncludingGravity;
+      if (a && (Math.abs(a.x ?? 0) + Math.abs(a.y ?? 0) + Math.abs(a.z ?? 0)) > 0) seen = true;
+    };
     window.addEventListener("devicemotion", mark);
     const stop = startShakeDetector(hit);
     const id = setTimeout(() => {
