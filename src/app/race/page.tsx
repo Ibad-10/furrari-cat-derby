@@ -198,6 +198,17 @@ export default function RacePage() {
     onShakeRef.current = onShake;
   }, [onShake]);
 
+  useEffect(() => {
+    const keys = new Set([" ", "ArrowLeft", "ArrowRight", "a", "A", "d", "D"]);
+    const onKey = (e: KeyboardEvent) => {
+      if (!keys.has(e.key)) return;
+      e.preventDefault();
+      if (!e.repeat) onShakeRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   async function enable() {
     unlockAudio();
     const ok = await requestMotionPermission();
@@ -333,7 +344,7 @@ export default function RacePage() {
 
       <div className="relative z-10 mt-auto px-3 pb-4 pt-2 flex flex-col gap-2">
         <div className="flex justify-between text-[8px] text-white/80 px-1">
-          <span>{motion === "on" ? "SHAKE SENSOR: ON" : motion === "off" ? "NO SENSOR: TAP!" : ""}</span>
+          <span>{motion === "on" ? "SHAKE SENSOR: ON" : motion === "off" ? "Laptop? Mash SPACE" : ""}</span>
           <span>TOP {r.topSpeed.toFixed(1)}/s</span>
         </div>
         <button
