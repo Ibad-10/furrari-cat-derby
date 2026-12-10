@@ -1,5 +1,7 @@
 "use client";
 
+import { getCommentator } from "./commentator";
+import { isMuted } from "./sound";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase";
 
 export type RoastEvent = "start" | "last" | "lead" | "caught" | "idle" | "look" | "win" | "lose" | "mid";
@@ -140,7 +142,8 @@ export async function getRoast(c: RoastContext): Promise<Roast> {
 let currentAudio: HTMLAudioElement | null = null;
 
 export function playRoast(r: Roast) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || isMuted()) return;
+  getCommentator().stop();
   if (r.audioUrl) {
     currentAudio?.pause();
     currentAudio = new Audio(r.audioUrl);

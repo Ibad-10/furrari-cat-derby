@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getCommentator, type Caption } from "@/lib/commentator";
+import { useEffect, useSyncExternalStore } from "react";
+import { getCommentator } from "@/lib/commentator";
+import { isMuted, onMuteChange, setMuted, stopAllSound } from "@/lib/sound";
 
 const CSS = `
 @keyframes commentator-in {
@@ -66,28 +67,60 @@ const CSS = `
   color: #fff;
   font-size: 8px;
 }
+.commentator-mute {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 61;
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+  line-height: 1;
+  background: #fff;
+  border: 0;
+  box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  cursor: pointer;
+}
 `;
 
-export default function CommentatorCaption() {
-  const [caption, setCaption] = useState<(Caption & { id: number }) | null>(null);
+const none = () => null;
+const unmuted = () => false;
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let id = 0;
-    const off = getCommentator().onCaption((c) => {
-      clearTimeout(timer);
-      setCaption({ ...c, id: ++id });
-      timer = setTimeout(() => setCaption(null), Math.max(3200, c.text.length * 75));
-    });
-    return () => {
-      off();
-      clearTimeout(timer);
-    };
-  }, []);
+export default function CommentatorCaption() {
+  const commentator = getCommentator();
+  const caption = useSyncExternalStore(commentator.subscribe, commentator.getCaption, none);
+  const muted = useSyncExternalStore(onMuteChange, isMuted, unmuted);
+
+  useEffect(
+    () => () => {
+      commentator.stop();
+      stopAllSound();
+    },
+    [commentator],
+  );
+
+  const toggleMute = () => {
+    const next = !muted;
+    if (next) {
+      commentator.stop();
+      stopAllSound();
+    }
+    setMuted(next);
+  };
 
   return (
     <>
       <style>{CSS}</style>
+      <button
+        type="button"
+        className="commentator-mute"
+        onClick={toggleMute}
+        aria-label={muted ? "Unmute sound" : "Mute sound"}
+        aria-pressed={muted}
+      >
+        {muted ? "🔇" : "🔊"}
+      </button>
       {caption && (
         <div key={caption.id} className="commentator-caption" role="status" aria-live="polite">
           <span className="commentator-avatar" aria-hidden>

@@ -1,5 +1,6 @@
 "use client";
 
+import { isMuted, setDucked, stopAllSound } from "./sound";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabase";
 
 export type CommentatorEvent =
@@ -22,7 +23,7 @@ export type CommentatorContext = {
   shakeRate?: number;
 };
 
-export type Caption = { text: string; event: CommentatorEvent; source: "ai" | "local" };
+export type Caption = { text: string; event: CommentatorEvent; source: "ai" | "local"; id: number };
 
 export const COMMENTATOR_LINES: Record<CommentatorEvent, string[]> = {
   shake_slow: [
@@ -107,15 +108,18 @@ export const COMMENTATOR_LINES: Record<CommentatorEvent, string[]> = {
 
 const MIN_GAP_MS = 2500;
 const REMOTE_TIMEOUT_MS = 2500;
+const LOOK_TIMEOUT_MS = 1000;
 const REMOTE_HARD_TIMEOUT_MS = 8000;
 const STASH_TTL_MS = 20000;
-const PRIORITY = new Set<CommentatorEvent>(["round_start", "look", "finish_win", "finish_lose"]);
+const PRIORITY = new Set<CommentatorEvent>(["round_start", "look", "finish_win", "finish_lose", "overtake"]);
+const INTERRUPT = new Set<CommentatorEvent>(["look", "finish_win", "finish_lose"]);
+const LOW = new Set<CommentatorEvent>(["shake_slow", "shake_fast"]);
 const STYLE =
   "Heckle the player ({you}) about how they are shaking their phone. Cheeky British double-meaning, " +
   "innuendo-lite, PG-13, never explicit, never about real people.";
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 
-type Clip = Caption & { url?: string; at: number; any?: boolean };
+type Clip = Omit<Caption, "id"> & { url?: string; at: number; any?: boolean };
 
 export function pickEvent(
   shakeRate: number,
@@ -137,16 +141,21 @@ export function pickEvent(
 }
 
 export class Commentator {
-  private listeners = new Set<(c: Caption) => void>();
+  private listeners = new Set<(c: Caption | null) => void>();
+  private current: Caption | null = null;
+  private captionId = 0;
+  private captionTimer: ReturnType<typeof setTimeout> | undefined;
   private recent: string[] = [];
   private lastAt = 0;
   private busy = false;
   private ticket = 0;
   private el: HTMLAudioElement | null = null;
-  private stash: Clip | null = null;
-  private prefetching = false;
+  private stash: Clip[] = [];
+  private inflight = new Set<CommentatorEvent>();
   private remoteOffUntil = 0;
   private safety: ReturnType<typeof setTimeout> | undefined;
+  private queued: { event: CommentatorEvent; ctx: CommentatorContext } | null = null;
+  private gapTimer: ReturnType<typeof setTimeout> | undefined;
 
   unlock() {
     if (typeof window === "undefined") return;
@@ -161,43 +170,88 @@ export class Commentator {
     } catch {}
   }
 
-  onCaption(cb: (c: Caption) => void) {
+  onCaption(cb: (c: Caption | null) => void) {
     this.listeners.add(cb);
     return () => {
       this.listeners.delete(cb);
     };
   }
 
+  getCaption = () => this.current;
+
+  subscribe = (cb: () => void) => this.onCaption(cb);
+
+  private show(c: Caption | null) {
+    clearTimeout(this.captionTimer);
+    this.current = c;
+    this.listeners.forEach((cb) => cb(c));
+    if (c) this.captionTimer = setTimeout(() => this.show(null), Math.max(3200, c.text.length * 75));
+  }
+
   say(event: CommentatorEvent, ctx: CommentatorContext = {}): boolean {
     if (typeof window === "undefined") return false;
-    const now = Date.now();
-    if (PRIORITY.has(event)) this.stop();
-    else if (this.busy || now - this.lastAt < MIN_GAP_MS) return false;
-    this.lastAt = now;
+    if (INTERRUPT.has(event)) {
+      this.stop();
+      if (event !== "look") stopAllSound();
+    } else if (this.busy || Date.now() - this.lastAt < MIN_GAP_MS) {
+      if (LOW.has(event)) return false;
+      this.queued = { event, ctx };
+      this.schedule();
+      return true;
+    }
+    this.start(event, ctx);
+    return true;
+  }
+
+  private schedule() {
+    clearTimeout(this.gapTimer);
+    if (this.busy || !this.queued) return;
+    this.gapTimer = setTimeout(() => {
+      const q = this.queued;
+      this.queued = null;
+      if (q && !this.busy) this.start(q.event, q.ctx);
+      else if (q) this.queued = q;
+    }, Math.max(0, MIN_GAP_MS - (Date.now() - this.lastAt)));
+  }
+
+  private start(event: CommentatorEvent, ctx: CommentatorContext) {
+    clearTimeout(this.gapTimer);
+    this.lastAt = Date.now();
     this.busy = true;
     const ticket = ++this.ticket;
     void this.resolve(event, ctx).then((clip) => {
       if (ticket === this.ticket) this.play(clip, ticket);
       else if (clip.url) this.keep(clip);
     });
-    return true;
   }
 
   prefetch(event: CommentatorEvent, ctx: CommentatorContext = {}) {
-    if (typeof window === "undefined" || this.prefetching || this.fresh(this.stash) || !this.remoteOk()) return;
-    this.prefetching = true;
+    if (typeof window === "undefined" || this.inflight.has(event) || !this.remoteOk()) return;
+    if (this.stash.some((c) => c.event === event && this.fresh(c))) return;
+    this.inflight.add(event);
     void this.fetchRemote(event, ctx).then((clip) => {
-      this.prefetching = false;
-      if (clip?.url) this.keep({ ...clip, any: true });
+      this.inflight.delete(event);
+      if (clip?.url) this.keep({ ...clip, any: !PRIORITY.has(event) });
     });
   }
 
   stop() {
     this.ticket++;
     this.busy = false;
+    this.queued = null;
     clearTimeout(this.safety);
+    clearTimeout(this.gapTimer);
+    this.halt();
+    setDucked(false);
+  }
+
+  private halt() {
     try {
-      this.el?.pause();
+      if (this.el) {
+        this.el.onended = null;
+        this.el.onerror = null;
+        this.el.pause();
+      }
       window.speechSynthesis?.cancel();
     } catch {}
   }
@@ -206,13 +260,25 @@ export class Commentator {
     return !!SUPABASE_URL && !!SUPABASE_ANON_KEY && Date.now() > this.remoteOffUntil;
   }
 
-  private fresh(c: Clip | null): boolean {
-    return !!c && Date.now() - c.at < STASH_TTL_MS;
+  private fresh(c: Clip): boolean {
+    return Date.now() - c.at < STASH_TTL_MS;
   }
 
   private keep(clip: Clip) {
-    if (this.stash?.url) URL.revokeObjectURL(this.stash.url);
-    this.stash = { ...clip, at: Date.now() };
+    this.stash.push({ ...clip, at: Date.now() });
+    while (this.stash.length > 4) this.drop(this.stash.shift());
+  }
+
+  private drop(clip?: Clip) {
+    if (clip?.url) URL.revokeObjectURL(clip.url);
+  }
+
+  private take(event: CommentatorEvent): Clip | null {
+    this.stash.filter((c) => !this.fresh(c)).forEach((c) => this.drop(c));
+    this.stash = this.stash.filter((c) => this.fresh(c));
+    let i = this.stash.findIndex((c) => c.event === event);
+    if (i < 0 && !PRIORITY.has(event)) i = this.stash.findIndex((c) => c.any);
+    return i < 0 ? null : this.stash.splice(i, 1)[0];
   }
 
   private local(event: CommentatorEvent, ctx: CommentatorContext): Clip {
@@ -227,15 +293,11 @@ export class Commentator {
   }
 
   private async resolve(event: CommentatorEvent, ctx: CommentatorContext): Promise<Clip> {
-    const s = this.stash;
-    if (s && (s.event === event || (s.any && !PRIORITY.has(event)))) {
-      this.stash = null;
-      if (this.fresh(s)) return s;
-      if (s.url) URL.revokeObjectURL(s.url);
-    }
+    const ready = this.take(event);
+    if (ready) return ready;
     if (!this.remoteOk()) return this.local(event, ctx);
     const remote = this.fetchRemote(event, ctx);
-    const timeout = new Promise<null>((r) => setTimeout(() => r(null), REMOTE_TIMEOUT_MS));
+    const timeout = new Promise<null>((r) => setTimeout(() => r(null), event === "look" ? LOOK_TIMEOUT_MS : REMOTE_TIMEOUT_MS));
     const winner = await Promise.race([remote, timeout]);
     if (winner) return winner;
     void remote.then((late) => {
@@ -294,25 +356,39 @@ export class Commentator {
   }
 
   private play(clip: Clip, ticket: number) {
+    let finished = false;
     const done = () => {
-      if (ticket !== this.ticket) return;
+      if (finished || ticket !== this.ticket) return;
+      finished = true;
       clearTimeout(this.safety);
+      this.halt();
+      if (clip.url) URL.revokeObjectURL(clip.url);
       this.busy = false;
+      this.lastAt = Date.now();
+      setDucked(false);
+      this.schedule();
     };
+    this.halt();
     clearTimeout(this.safety);
-    this.safety = setTimeout(done, 9000);
-    this.listeners.forEach((cb) => cb({ text: clip.text, event: clip.event, source: clip.source }));
-    const speakInstead = () => this.speak(clip.text, ticket, done);
+    this.safety = setTimeout(done, 15000);
+    this.show({ text: clip.text, event: clip.event, source: clip.source, id: ++this.captionId });
+    if (isMuted()) return void (this.safety = setTimeout(done, Math.max(1500, clip.text.length * 60)));
+    setDucked(true);
+    let fellBack = false;
+    const speakInstead = () => {
+      if (fellBack || finished) return;
+      fellBack = true;
+      this.halt();
+      this.speak(clip.text, ticket, done);
+    };
     if (!clip.url) return speakInstead();
     const url = clip.url;
     try {
-      const a = this.el ?? new Audio(url);
-      a.onended = () => {
-        URL.revokeObjectURL(url);
-        done();
-      };
+      const a = (this.el ??= new Audio());
+      a.onended = done;
       a.onerror = speakInstead;
-      if (a.src !== url) a.src = url;
+      a.volume = 1;
+      a.src = url;
       void a.play().catch((e) => {
         if (ticket === this.ticket && !(e instanceof DOMException && e.name === "AbortError")) speakInstead();
       });
