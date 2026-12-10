@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
+import ShakeCheck from "@/components/ShakeCheck";
 import { Leaderboard, ShareQR } from "@/components/HomeWidgets";
 import { Panel } from "@/components/ui";
 
@@ -10,6 +12,7 @@ const PhaserGame = dynamic(() => import("@/game/PhaserGame"), {
 });
 
 export default function ArcadePage() {
+  const [ready, setReady] = useState(false);
   return (
     <div className="arcade">
       <aside className="arcade-side" aria-label="How to play">
@@ -24,7 +27,7 @@ export default function ArcadePage() {
         </Panel>
       </aside>
       <div className="arcade-stage">
-        <PhaserGame />
+        {ready ? <PhaserGame /> : <ShakeCheck onReady={() => setReady(true)} />}
       </div>
       <aside className="arcade-side" aria-label="Leaderboard">
         <Panel title="TOP CATS">
