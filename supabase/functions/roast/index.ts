@@ -15,6 +15,8 @@ const supabase = createClient(
 const secrets: Record<string, string> = {};
 async function getSecret(name: string): Promise<string> {
   if (secrets[name]) return secrets[name];
+  const fromEnv = Deno.env.get(name.toUpperCase());
+  if (fromEnv) return (secrets[name] = fromEnv);
   const { data, error } = await supabase.rpc("get_app_secret", { secret_name: name });
   if (error || !data) throw new Error(`secret ${name} unavailable`);
   return (secrets[name] = data as string);
@@ -78,10 +80,25 @@ function json(body: unknown, status = 200) {
 const stripTags = (t: string) => t.replace(/\[[^\]]{1,20}\]\s*/g, "").replace(/\s+([,.!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
 const norm = (t: string) => stripTags(t).toLowerCase().replace(/[^a-z ]/g, "");
 
+// The only context keys the game sends. Anything else is dropped and strings are cut, so callers can't run up the token bill.
+const CONTEXT_STRINGS: Record<string, number> = { event: 20, you: 40, yourCat: 40, leader: 40, last: 40, style: 240 };
+const CONTEXT_NUMBERS = ["position", "players", "round", "shakeRate"];
+const MAX_RECENT_CHARS = 400;
+
+function cleanContext(raw: Record<string, unknown>): Record<string, unknown> {
+  const context: Record<string, unknown> = {};
+  for (const [key, max] of Object.entries(CONTEXT_STRINGS)) {
+    const value = raw[key];
+    if (typeof value === "string") context[key] = value.slice(0, max);
+  }
+  for (const key of CONTEXT_NUMBERS) if (Number.isFinite(raw[key])) context[key] = raw[key];
+  return context;
+}
+
 async function recentLines(): Promise<string[]> {
   const { data, error } = await supabase.from("roast_lines").select("text").order("created_at", { ascending: false }).limit(20);
   if (error) console.error("roast_lines select", error);
-  return (data ?? []).map((r: { text: string }) => r.text);
+  return (data ?? []).map((r: { text: string }) => r.text.slice(0, MAX_RECENT_CHARS));
 }
 
 async function mistralLine(context: Record<string, unknown>, recent: string[]): Promise<string> {
@@ -140,6 +157,7 @@ async function pickVoice(key: string): Promise<string> {
 
 // eleven_v3 measured ~3s warm / 5s cold; turbo ~1.5s. Pass ?model=eleven_v3 for audio-tag delivery.
 const TTS_MODEL = "eleven_turbo_v2_5";
+const TTS_MODELS = [TTS_MODEL, "eleven_v3"];
 
 async function tts(text: string, model = TTS_MODEL): Promise<ArrayBuffer> {
   const key = await getSecret("elevenlabs_api_key");
@@ -184,7 +202,7 @@ Deno.serve(async (req) => {
   let context: Record<string, unknown> = {};
   try {
     const body = await req.json();
-    if (body?.context && typeof body.context === "object") context = body.context;
+    if (body?.context && typeof body.context === "object") context = cleanContext(body.context);
   } catch { /* empty body is fine */ }
 
   const recent = await recentLines();
@@ -204,7 +222,8 @@ Deno.serve(async (req) => {
 
   let audio: ArrayBuffer;
   try {
-    audio = await tts(spoken, new URL(req.url).searchParams.get("model") ?? TTS_MODEL);
+    const model = new URL(req.url).searchParams.get("model") ?? "";
+    audio = await tts(spoken, TTS_MODELS.includes(model) ? model : TTS_MODEL);
   } catch (e) {
     console.error(e);
     return json({ text });

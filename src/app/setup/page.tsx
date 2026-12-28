@@ -10,6 +10,7 @@ import { Stars } from "@/components/LondonSkyline";
 import { CATS, type CatId } from "@/lib/cats";
 import { loadProfile, saveProfile } from "@/lib/profile";
 import { getSupabase, uploadCatPhoto } from "@/lib/supabase";
+import { preparePhoto } from "../character/registry";
 
 export default function SetupPage() {
   const router = useRouter();
@@ -37,8 +38,16 @@ export default function SetupPage() {
     }
     setUploading(true);
     setNote("Uploading your cat to the cloud...");
-    const url = await uploadCatPhoto(file);
-    setUploading(false);
+    let url: string | null;
+    try {
+      url = await uploadCatPhoto((await preparePhoto(file)).file);
+    } catch {
+      setPhotoUrl(photoUrl);
+      setNote("Couldn't read that photo. Try a JPG or PNG.");
+      return;
+    } finally {
+      setUploading(false);
+    }
     if (url) {
       setPhotoUrl(url);
       setNote("Cat uploaded. Looking fabulous.");
@@ -106,7 +115,7 @@ export default function SetupPage() {
       </Panel>
 
       <Panel title="YOUR ACTUAL CAT (OPTIONAL)" className="relative z-10 hidden md:block">
-        <p className="text-[9px] leading-4 text-white/70 mb-4">Upload a photo and it becomes your racer&apos;s head.</p>
+        <p className="text-[9px] leading-4 text-white/70 mb-4">Upload a photo and it becomes your racer&apos;s head. Uploaded photos are public.</p>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
         <div className="flex gap-3">
           <div className="flex-1">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { getCat } from "@/lib/cats";
-import { fetchLeaderboard, type LeaderboardRow } from "@/lib/supabase";
+import { fetchLeaderboard, isCatPhotoUrl, type LeaderboardRow } from "@/lib/supabase";
 
 export function ShareQR() {
   const [url, setUrl] = useState("");
@@ -45,7 +45,7 @@ export function Leaderboard() {
               className="font-emoji flex items-center justify-center shrink-0 overflow-hidden"
               style={{ width: 26, height: 26, borderRadius: "50%", background: cat.body, border: "2px solid #000" }}
             >
-              {r.cat_image_url ? (
+              {isCatPhotoUrl(r.cat_image_url) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={r.cat_image_url} alt="" className="w-full h-full object-cover" />
               ) : (
