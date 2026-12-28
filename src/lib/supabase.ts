@@ -3,6 +3,17 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
+const CATS_BUCKET = `${SUPABASE_URL}/storage/v1/object/public/cats/`;
+
+export function isCatPhotoUrl(url: string | null): url is string {
+  return !!url && url.startsWith(CATS_BUCKET) && /^[\w.-]+$/.test(url.slice(CATS_BUCKET.length));
+}
+
+// race_results only accepts nicknames up to 16 characters; AI persona names can be longer.
+export function clampNickname(nickname: string): string {
+  return [...nickname].slice(0, 16).join("");
+}
+
 let client: SupabaseClient | null | undefined;
 
 export function getSupabase(): SupabaseClient | null {
@@ -58,7 +69,7 @@ export async function saveRaceResult(r: RaceResult): Promise<boolean> {
   const sb = getSupabase();
   if (!sb) return false;
   try {
-    const { error } = await sb.from("race_results").insert(r);
+    const { error } = await sb.from("race_results").insert({ ...r, nickname: clampNickname(r.nickname) });
     return !error;
   } catch {
     return false;

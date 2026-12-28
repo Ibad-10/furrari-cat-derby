@@ -15,6 +15,8 @@ const supabase = createClient(
 let mistralKey: string | null = null;
 async function getMistralKey(): Promise<string> {
   if (mistralKey) return mistralKey;
+  const fromEnv = Deno.env.get("MISTRAL_API_KEY");
+  if (fromEnv) return (mistralKey = fromEnv);
   const { data, error } = await supabase.rpc("get_app_secret", { secret_name: "mistral_api_key" });
   if (error || !data) throw new Error("mistral key unavailable");
   return (mistralKey = data as string);
@@ -83,16 +85,19 @@ function json(body: unknown, status = 200) {
   });
 }
 
+const CATS_BUCKET = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/cats/`;
+const isCatPhotoUrl = (url: unknown): url is string =>
+  typeof url === "string" && url.startsWith(CATS_BUCKET) && /^[\w.-]+$/.test(url.slice(CATS_BUCKET.length));
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
-  let body: { imageUrl?: string; imageBase64?: string } = {};
+  let body: { imageUrl?: unknown } | null = null;
   try { body = await req.json(); } catch { /* handled below */ }
 
-  let image = body.imageUrl ?? body.imageBase64 ?? "";
-  if (body.imageBase64 && !image.startsWith("data:")) image = `data:image/jpeg;base64,${image}`;
-  if (!image) return json({ error: "imageUrl or imageBase64 required" }, 400);
+  const image = body?.imageUrl;
+  if (!isCatPhotoUrl(image)) return json({ error: "imageUrl must be a photo in the cats bucket" }, 400);
 
   for (const model of ["mistral-small-latest", "pixtral-12b-2409"]) {
     try {

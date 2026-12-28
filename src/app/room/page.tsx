@@ -8,7 +8,7 @@ import DeviceGuide from "@/components/DeviceGuide";
 import MemeFace from "@/components/MemeFace";
 import { MEME_CATS, memeCat } from "@/lib/memeCats";
 import { requestMotionPermission } from "@/lib/shake";
-import { getSupabase } from "@/lib/supabase";
+import { clampNickname, getSupabase } from "@/lib/supabase";
 import {
   CAT_EMOJI,
   COUNTDOWN_MS,
@@ -327,7 +327,7 @@ export default function RoomPage() {
     void getSupabase()
       ?.from("race_results")
       .insert({
-        nickname,
+        nickname: clampNickname(nickname),
         mode: "multi",
         finish_position: pos || ranking.length,
         total_shakes: me.current.shakes,
