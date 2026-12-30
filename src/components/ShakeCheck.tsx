@@ -157,6 +157,16 @@ export default function ShakeCheck({ onReady }: { onReady: () => void }) {
               </p>
             </div>
           )}
+          {(mode === "permission" || mode === "motion") && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => setMode("tap")}
+              className="min-h-11 px-3 text-[11px] text-white underline"
+            >
+              Use tap instead
+            </button>
+          )}
         </div>
       )}
     </div>

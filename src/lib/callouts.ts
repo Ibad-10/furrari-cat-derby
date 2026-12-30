@@ -35,7 +35,8 @@ export function stopCallout() {
   }
 }
 
-export function playCallout(name: CalloutName, then?: () => void) {
+/** With a round, the commentator fills the silence after the callout with a line about that round. */
+export function playCallout(name: CalloutName, then?: () => void, round?: number) {
   if (typeof window === "undefined") return;
   const now = Date.now();
   if (name === lastName && now - lastAt < 2000) return;
@@ -63,7 +64,7 @@ export function playCallout(name: CalloutName, then?: () => void) {
     else {
       const idle = !commentator.isBusy() && !commentator.hasPending();
       commentator.release();
-      if (idle) commentator.say(name === "look" ? "look" : "round_start", { round: 2 });
+      if (idle && round) commentator.say(name === "look" ? "look" : "round_start", { round });
     }
   };
   a.onended = done;
