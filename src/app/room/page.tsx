@@ -120,7 +120,7 @@ export default function RoomPage() {
     })
       .on("broadcast", { event: "start" }, ({ payload }) => {
         if (Array.isArray(payload.bots)) setBots(payload.bots as Player[]);
-        startRace(payload.t0 as number);
+        startRace(Date.now() + COUNTDOWN_MS); // from this device's clock: the host's may be set differently
       })
       .on("broadcast", { event: "bots" }, ({ payload }) => setBots((payload.bots as Player[]) ?? []))
       .on("broadcast", { event: "progress" }, ({ payload }) => {
@@ -312,11 +312,12 @@ export default function RoomPage() {
     if (!ph || calloutKey === lastCallout.current) return;
     lastCallout.current = calloutKey;
     if (ph.phase === "countdown") preloadCallouts();
-    else if (ph.phase === "shake") playCallout(ph.round === 1 ? "go" : "shake");
+    else if (ph.phase === "shake") playCallout(ph.round === 1 ? "go" : "shake", undefined, ph.round);
     else if (ph.phase === "over") {
       const won = ranking[0]?.key === myKey;
       playCallout("finish", won ? () => playCallout("win") : undefined);
-    } else playCallout(calloutKey.startsWith("round") ? "round" : "look");
+    } else if (calloutKey.startsWith("round")) playCallout("round", undefined, ph.round + 1);
+    else playCallout("look", undefined, ph.round);
   }, [calloutKey, ph, ranking, myKey]);
 
   useEffect(() => {

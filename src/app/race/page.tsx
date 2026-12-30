@@ -168,18 +168,18 @@ export default function RacePage() {
           if (r.phase === "shake") {
             sfx.go();
             buzz(120);
-            playCallout(r.step === 0 ? "go" : "shake");
+            playCallout(r.step === 0 ? "go" : "shake", undefined, Math.floor(r.step / 2) + 1);
           } else if (r.phase === "look") {
             sfx.look();
             buzz([200, 80, 200]);
-            playCallout("look");
+            playCallout("look", undefined, Math.floor(r.step / 2) + 1);
             roast("look");
           }
           ev.step = r.step;
         }
         if (r.phase === "look" && r.step < ROUNDS * 2 - 1 && ev.roundStep !== r.step && t - r.phaseStart > phaseDuration("look") - 1300) {
           ev.roundStep = r.step;
-          playCallout("round");
+          playCallout("round", undefined, Math.floor(r.step / 2) + 2); // the next round
         }
         if (!ev.crossAt && r.racers.some((x) => x.finishedAt !== null)) {
           ev.crossAt = t;
@@ -255,10 +255,10 @@ export default function RacePage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  async function enable() {
+  async function enable(useMotion: boolean) {
     unlockAudio();
     getCommentator().unlock();
-    const ok = await requestMotionPermission();
+    const ok = useMotion && (await requestMotionPermission());
     if (ok) {
       stopShakeRef.current?.();
       stopShakeRef.current = startShakeDetector(() => onShakeRef.current());
@@ -359,9 +359,9 @@ export default function RacePage() {
 
       {checking && (
         <ShakeCheck
-          onReady={() => {
+          onReady={(useMotion) => {
             setChecking(false);
-            void enable();
+            void enable(useMotion);
           }}
         />
       )}

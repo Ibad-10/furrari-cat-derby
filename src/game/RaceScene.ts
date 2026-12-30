@@ -113,8 +113,8 @@ export class RaceScene extends Phaser.Scene {
     this.load.on("loaderror", () => {});
   }
 
-  sfx(key: (typeof SFX)[number], delay = 0) {
-    this.time.delayedCall(delay, () => playCallout(key));
+  sfx(key: (typeof SFX)[number], delay = 0, round?: number) {
+    this.time.delayedCall(delay, () => playCallout(key, undefined, round));
   }
 
   makeTextures() {
@@ -418,11 +418,13 @@ export class RaceScene extends Phaser.Scene {
     const onStart = () => this.begin();
     this.game.events.on("shake", onShake);
     this.game.events.on("start", onStart);
-    this.events.once("shutdown", () => {
+    const cleanup = () => {
       clearInterval(this.quipTimer);
       this.game.events.off("shake", onShake);
       this.game.events.off("start", onStart);
-    });
+    };
+    this.events.once("shutdown", cleanup);
+    this.events.once("destroy", cleanup); // leaving the page destroys the game without a shutdown
   }
 
   begin() {
@@ -624,20 +626,19 @@ export class RaceScene extends Phaser.Scene {
   onPhase(p: Phase) {
     this.lastTick = -1;
     const cm = getCommentator();
-    const round = this.race.step + 1;
+    const round = Math.min(ROUNDS, Math.floor(this.race.step / 2) + 1); // a step is a shake or a look, a round is both
     clearInterval(this.quipTimer);
     if (p === "shake") {
       cm.say("round_start", { round });
       this.quipTimer = window.setInterval(() => { if (!cm.isBusy()) cm.say(Math.random() < 0.5 ? "shake_fast" : "shake_slow", { round }); }, 4500);
     } else if (p === "look") cm.say("look", { round });
-    else if (p === "finished") cm.say("finish_win", { round });
     if (p === "shake") {
       this.popText(this.big, this.race.step === 0 ? "GO!" : "SHAKE!", "#4cd964");
       this.tweens.add({ targets: this.tint, fillAlpha: 0, duration: 200 });
       jingle([523, 659, 784]);
       this.cameras.main.flash(120, 76, 217, 100);
-      this.sfx(this.race.step === 0 ? "go" : "round");
-      this.sfx("shake", 1100);
+      this.sfx(this.race.step === 0 ? "go" : "round", 0, round);
+      this.sfx("shake", 1100, round);
       if (this.race.step > 0) this.turnGuard(false);
       this.setLight(true);
       this.rain.stop();
@@ -646,7 +647,7 @@ export class RaceScene extends Phaser.Scene {
       this.tint.fillColor = 0xff0000;
       this.tweens.add({ targets: this.tint, fillAlpha: 0.18, duration: 200 });
       jingle([784, 523, 330]);
-      this.sfx("look");
+      this.sfx("look", 0, round);
       this.turnGuard(true);
       this.setLight(false);
       this.cameras.main.shake(200, 0.01);
@@ -737,7 +738,10 @@ export class RaceScene extends Phaser.Scene {
     jingle([523, 659, 784, 1046], 0.15);
     this.cameras.main.flash(300, 255, 255, 255);
     this.confetti.explode(position(r) === 1 ? 160 : 70);
-    this.sfx("finish");
+    this.time.delayedCall(0, () => {
+      playCallout("finish");
+      getCommentator().say(position(r) === 1 ? "finish_win" : "finish_lose", { you: this.nickname }); // after the callout, which would cancel it
+    });
     if (position(r) === 1) this.sfx("win", 700);
     this.tweens.add({ targets: this.tint, fillAlpha: 0, duration: 300 });
     this.tweens.timeScale = 0.3;
