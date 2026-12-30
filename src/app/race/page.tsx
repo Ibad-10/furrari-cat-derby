@@ -255,10 +255,10 @@ export default function RacePage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  async function enable() {
+  async function enable(useMotion: boolean) {
     unlockAudio();
     getCommentator().unlock();
-    const ok = await requestMotionPermission();
+    const ok = useMotion && (await requestMotionPermission());
     if (ok) {
       stopShakeRef.current?.();
       stopShakeRef.current = startShakeDetector(() => onShakeRef.current());
@@ -359,9 +359,9 @@ export default function RacePage() {
 
       {checking && (
         <ShakeCheck
-          onReady={() => {
+          onReady={(useMotion) => {
             setChecking(false);
-            void enable();
+            void enable(useMotion);
           }}
         />
       )}

@@ -8,7 +8,7 @@ import { startShakeDetector } from "@/lib/shake";
 import { PodiumScene } from "./PodiumScene";
 import { H, RaceScene, W } from "./RaceScene";
 
-export default function PhaserGame() {
+export default function PhaserGame({ motion }: { motion: boolean }) {
   const router = useRouter();
   const host = useRef<HTMLDivElement>(null);
 
@@ -26,7 +26,7 @@ export default function PhaserGame() {
     });
     g.events.on("home", () => router.push("/"));
     // ShakeCheck has already asked for motion permission; without it no events arrive and tapping still works.
-    const stop = startShakeDetector(() => g.events.emit("shake"));
+    const stop = motion ? startShakeDetector(() => g.events.emit("shake")) : () => {};
     const onKey = () => g.events.emit("start");
     window.addEventListener("keydown", onKey, { once: true });
     return () => {

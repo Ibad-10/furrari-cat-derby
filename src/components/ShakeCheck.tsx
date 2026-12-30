@@ -27,19 +27,20 @@ function speak() {
   c.holdFor(3500);
 }
 
-export default function ShakeCheck({ onReady }: { onReady: () => void }) {
+export default function ShakeCheck({ onReady }: { onReady: (useMotion: boolean) => void }) {
   const [mode, setMode] = useState<Mode>("detect");
   const [count, setCount] = useState(0);
   const [done, setDone] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const hits = useRef<number[]>([]);
   const doneRef = useRef(false);
+  const choseTap = useRef(false); // the race must not ask for motion, or count it, after this choice
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
 
   const finish = useCallback(() => {
     if (!doneRef.current) return;
-    readyRef.current();
+    readyRef.current(!choseTap.current);
   }, []);
 
   const hit = useCallback(() => {
@@ -161,7 +162,10 @@ export default function ShakeCheck({ onReady }: { onReady: () => void }) {
             <button
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => setMode("tap")}
+              onClick={() => {
+                choseTap.current = true;
+                setMode("tap");
+              }}
               className="min-h-11 px-3 text-[11px] text-white underline"
             >
               Use tap instead

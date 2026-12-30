@@ -12,7 +12,7 @@ const PhaserGame = dynamic(() => import("@/game/PhaserGame"), {
 });
 
 export default function ArcadePage() {
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState<{ motion: boolean } | null>(null);
   return (
     <div className="arcade">
       <aside className="arcade-side" aria-label="How to play">
@@ -27,7 +27,7 @@ export default function ArcadePage() {
         </Panel>
       </aside>
       <div className="arcade-stage">
-        {ready ? <PhaserGame /> : <ShakeCheck onReady={() => setReady(true)} />}
+        {ready ? <PhaserGame motion={ready.motion} /> : <ShakeCheck onReady={(motion) => setReady({ motion })} />}
       </div>
       <aside className="arcade-side" aria-label="Leaderboard">
         <Panel title="TOP CATS">

@@ -740,7 +740,7 @@ export class RaceScene extends Phaser.Scene {
     this.confetti.explode(position(r) === 1 ? 160 : 70);
     this.time.delayedCall(0, () => {
       playCallout("finish");
-      getCommentator().say(position(r) === 1 ? "finish_win" : "finish_lose"); // after the callout, which would cancel it
+      getCommentator().say(position(r) === 1 ? "finish_win" : "finish_lose", { you: this.nickname }); // after the callout, which would cancel it
     });
     if (position(r) === 1) this.sfx("win", 700);
     this.tweens.add({ targets: this.tint, fillAlpha: 0, duration: 300 });
